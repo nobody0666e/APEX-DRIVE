@@ -413,6 +413,7 @@ function makeCar(){
   const variantDark=mat(0x111820,.35,.3);
   const addVariant=(key,build)=>{
     const variant=new THREE.Group();
+    variant.name='vehicle-variant-'+key;
     group.add(variant);
     build(variant);
     vehicleVariants[key]=variant;
@@ -1111,10 +1112,8 @@ function renderGaragePreview(){
   if(garagePreviewCar){
     garagePreviewCar.rotation.y=garagePreviewAngle;
     Object.values(vehicleVariants).forEach(variant=>{
-      const sourceIndex=car.children.indexOf(variant);
-      if(sourceIndex>=0 && garagePreviewCar.children[sourceIndex]){
-        garagePreviewCar.children[sourceIndex].visible=variant.visible;
-      }
+      const previewVariant=garagePreviewCar.getObjectByName(variant.name);
+      if(previewVariant)previewVariant.visible=variant.visible;
     });
   }
   garagePreviewRenderer.render(garagePreviewScene,garagePreviewCamera);
