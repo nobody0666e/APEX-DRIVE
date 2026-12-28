@@ -36,7 +36,8 @@ const dayCycleSeconds = 240;
 const skyDay = new THREE.Color(0x9eb7c8);
 const skyTwilight = new THREE.Color(0xc77f63);
 const skyNight = new THREE.Color(0x07111f);
-const skyCurrent = new THREE.Color();
+const skyCurrent = new THREE.Color();\nlet sprayPoints, sprayPositions, sprayVelocities, sprayLife;
+const sprayCount = 72;
 
 function makeTrafficCar(color){
   const group = new THREE.Group();
@@ -368,6 +369,20 @@ function initWeatherVisuals(){
   rainLines.frustumCulled=false;
   scene.add(rainLines);
 
+  // Compact wheel spray particles: one Points draw call for both rear tires.
+  sprayPositions=new Float32Array(sprayCount*3);
+  sprayVelocities=new Float32Array(sprayCount*3);
+  sprayLife=new Float32Array(sprayCount);
+  const sprayGeometry=new THREE.BufferGeometry();
+  sprayGeometry.setAttribute('position',new THREE.BufferAttribute(sprayPositions,3));
+  const sprayMaterial=new THREE.PointsMaterial({
+    color:0xb8d9ef,size:.14,transparent:true,opacity:0,
+    depthWrite:false,sizeAttenuation:true
+  });
+  sprayPoints=new THREE.Points(sprayGeometry,sprayMaterial);
+  sprayPoints.frustumCulled=false;
+  scene.add(sprayPoints);
+
   puddleMaterial=new THREE.MeshStandardMaterial({
     color:0x263b4a,metalness:.22,roughness:.22,
     transparent:true,opacity:0,depthWrite:false
@@ -421,6 +436,35 @@ function updateWeather(dt){
   }
   if(puddleMaterial)puddleMaterial.opacity=rainIntensity*.34;
   if(scene.fog)scene.fog.far=310-rainIntensity*125;
+
+  if(sprayPoints){
+    const positions=sprayPoints.geometry.attributes.position.array;
+    const wet=rainIntensity>.12 && state.speed>5;
+    for(let i=0;i<sprayCount;i++){
+      const p=i*3;
+      sprayLife[i]-=step;
+      if(sprayLife[i]<=0 && wet && Math.random()<rainIntensity*.7){
+        positions[p]=state.x+(Math.random()-.5)*2.1;
+        positions[p+1]=.22+Math.random()*.22;
+        positions[p+2]=state.z+1.25+Math.random()*.35;
+        sprayVelocities[p]=(Math.random()-.5)*2.8-state.lateralSpeed*.12;
+        sprayVelocities[p+1]=1.1+Math.random()*2.2;
+        sprayVelocities[p+2]=1.5+Math.random()*2.8;
+        sprayLife[i]=.25+Math.random()*.45;
+      }
+      if(sprayLife[i]>0){
+        positions[p]+=sprayVelocities[p]*step;
+        positions[p+1]+=sprayVelocities[p+1]*step;
+        positions[p+2]+=sprayVelocities[p+2]*step;
+        sprayVelocities[p+1]-=5.5*step;
+      }else{
+        positions[p+1]=-100;
+      }
+    }
+    sprayPoints.geometry.attributes.position.needsUpdate=true;
+    sprayPoints.material.opacity=rainIntensity*.62;
+    sprayPoints.visible=rainIntensity>.12;
+  }
 }
 
 function smoothStep(edge0,edge1,value){
@@ -501,7 +545,7 @@ function update(dt){
 
   // Longitudinal vehicle dynamics: engine force, service braking and road resistance.
   const engineAcceleration=accelerating?19:0;
-  const brakeAcceleration=braking?38:0;
+  const wetBraking=THREE.MathUtils.lerp(1,.82,rainIntensity);\n  const brakeAcceleration=braking?38*wetBraking:0;
   const aerodynamicDrag=.0048*state.speed*state.speed;
   const rollingResistance=state.speed>0.15?1.05:0;
   state.speed += (engineAcceleration-brakeAcceleration-aerodynamicDrag-rollingResistance)*dt;
@@ -515,7 +559,7 @@ function update(dt){
 
   // Approximate tire grip and yaw response. At the grip limit the car starts to slide.
   const wheelbase=2.65;
-  const grip=keys.handbrake?3.1:8.6;
+  const wetGrip=THREE.MathUtils.lerp(1,.68,rainIntensity);\n  const grip=(keys.handbrake?3.1:8.6)*wetGrip;
   const requestedYaw=state.speed>0.1?(state.speed/wheelbase)*Math.tan(state.steer):0;
   const maxYaw=state.speed>1?(grip*9.81)/state.speed:requestedYaw;
   const yawRate=THREE.MathUtils.clamp(requestedYaw*(keys.handbrake?1.12:1),-maxYaw,maxYaw);
