@@ -9,3 +9,9 @@
 .mobile-controls{display:none;position:absolute;left:5vw;right:5vw;bottom:75px;justify-content:space-between;align-items:end;z-index:2;pointer-events:none}.steer-controls,.pedal-controls{display:flex;gap:9px;pointer-events:auto}.mobile-controls button{width:58px;height:58px;border:1px solid #ffffff50;border-radius:14px;background:#111923b8;backdrop-filter:blur(8px);font:700 25px 'Barlow Condensed';touch-action:none;user-select:none}.mobile-controls .gas{background:var(--accent);border-color:var(--accent);font-size:12px}.mobile-controls .brake{font-size:10px}.mobile-controls .handbrake{font-size:10px;border-color:#ff9b55;color:#ffd0ad;background:#542b20cc}
 @media(pointer:coarse),(max-width:700px){.topbar{height:65px;padding:0 20px}.top-status{font-size:8px;letter-spacing:1px}.brand{font-size:19px}.brand-mark{width:32px;height:32px}.hud{left:22px;right:22px;bottom:170px}.speed-panel{width:150px}.speed-line strong{font-size:61px}.mission-panel strong{font-size:18px}.mission-panel small{font-size:9px}.hint{display:none}.mobile-controls{display:flex}.bottom-bar{height:48px;padding:0 20px}.bottom-center{display:none}.quality-btn{font-size:8px}}
 @media(max-height:500px){.hud{bottom:95px}.mobile-controls{bottom:60px}.speed-line strong{font-size:50px}}
+
+.rotate-overlay{display:none;position:fixed;inset:0;z-index:20;background:#090d12;color:#f4f6f8;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px}
+.rotate-icon{font-size:58px;color:var(--accent);line-height:1;transform:rotate(-35deg)}
+.rotate-overlay strong{font:800 25px 'Barlow Condensed';letter-spacing:2px}
+.rotate-overlay span{font-size:9px;letter-spacing:1.6px;color:#aab4bf}
+@media (orientation:portrait){.rotate-overlay{display:flex}}
