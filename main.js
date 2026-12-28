@@ -36,7 +36,10 @@ const dayCycleSeconds = 240;
 const skyDay = new THREE.Color(0x9eb7c8);
 const skyTwilight = new THREE.Color(0xc77f63);
 const skyNight = new THREE.Color(0x07111f);
-const skyCurrent = new THREE.Color();\nlet sprayPoints, sprayPositions, sprayVelocities, sprayLife;
+const skyCurrent = new THREE.Color();
+let cityWindowMaterial, streetLampMaterial;
+
+let sprayPoints, sprayPositions, sprayVelocities, sprayLife;
 const sprayCount = 72;
 
 function makeTrafficCar(color){
@@ -260,18 +263,71 @@ function makeWorld(){
   }
   const buildingMats=[0x697783,0x8b8177,0x596b70,0x9b9788,0x59616a].map(c=>mat(c));
   const treeMat=mat(0x344c3e), trunkMat=mat(0x514333);
+  const windowInstances=[];
   for(let i=0;i<105;i++){
     const side=i%2?1:-1, z=-420+i*8.2, x=side*(17+Math.random()*42);
     if(Math.random()>.43){
       const w=5+Math.random()*10,h=8+Math.random()*34,d=6+Math.random()*10;
       const b=box(scene,w,h,d,buildingMats[i%buildingMats.length],x,h/2-.1,z); b.rotation.y=(Math.random()-.5)*.12;
-      const windows=new THREE.Mesh(new THREE.BoxGeometry(w*.72,h*.65,.05),new THREE.MeshBasicMaterial({color:0x9eb9c4,wireframe:true,transparent:true,opacity:.18}));
-      windows.position.set(x,h*.53,z-d/2-.03); scene.add(windows);
+      const cols=Math.max(2,Math.floor(w/1.65)), rows=Math.max(2,Math.floor(h/2.5));
+      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+        if(Math.random()<.28)continue;
+        const wx=x-w*.32+col*(w*.64/Math.max(1,cols-1));
+        const wy=1.1+row*(h*.68/Math.max(1,rows-1));
+        windowInstances.push({x:wx,y:wy,z:z-d/2-.065});
+      }
     }else{
       const trunk= new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.4,6),trunkMat); trunk.position.set(x,1.1,z); scene.add(trunk);
       const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2+Math.random()*1.5,1),treeMat); crown.position.set(x,3,z); crown.castShadow=true; scene.add(crown);
     }
   }
+  // All building windows share one instanced mesh to keep draw calls low.
+  cityWindowMaterial=new THREE.MeshStandardMaterial({color:0x8b9aa5,emissive:0xffc66b,emissiveIntensity:0,roughness:.5});
+  const windowMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(.72,1.05),cityWindowMaterial,Math.max(1,windowInstances.length));
+  const windowDummy=new THREE.Object3D();
+  windowInstances.forEach((p,i)=>{
+    windowDummy.position.set(p.x,p.y,p.z);
+    windowDummy.rotation.set(0,0,0);
+    windowDummy.updateMatrix();
+    windowMesh.setMatrixAt(i,windowDummy.matrix);
+  });
+  windowMesh.count=windowInstances.length;
+  windowMesh.instanceMatrix.needsUpdate=true;
+  scene.add(windowMesh);
+
+  // Instanced street lamps: visual fixtures brighten at night without dozens of real-time lights.
+  const lampPositions=[];
+  for(let z=-390;z<=390;z+=52)for(const side of [-1,1])lampPositions.push({x:side*12.2,z});
+  const poleGeometry=new THREE.CylinderGeometry(.075,.11,5.4,6);
+  const poleMaterial=mat(0x343b43,.72,.55);
+  const poles=new THREE.InstancedMesh(poleGeometry,poleMaterial,lampPositions.length);
+  const poleDummy=new THREE.Object3D();
+  lampPositions.forEach((p,i)=>{
+    poleDummy.position.set(p.x,2.7,p.z);
+    poleDummy.updateMatrix();
+    poles.setMatrixAt(i,poleDummy.matrix);
+  });
+  poles.instanceMatrix.needsUpdate=true;
+  scene.add(poles);
+
+  const armGeometry=new THREE.BoxGeometry(.95,.09,.12);
+  const armMaterial=mat(0x343b43,.7,.5);
+  const arms=new THREE.InstancedMesh(armGeometry,armMaterial,lampPositions.length);
+  const bulbGeometry=new THREE.SphereGeometry(.19,8,6);
+  streetLampMaterial=new THREE.MeshStandardMaterial({color:0xffdca0,emissive:0xffb95c,emissiveIntensity:0,roughness:.3});
+  const bulbs=new THREE.InstancedMesh(bulbGeometry,streetLampMaterial,lampPositions.length);
+  lampPositions.forEach((p,i)=>{
+    poleDummy.position.set(p.x-Math.sign(p.x)*.42,5.25,p.z);
+    poleDummy.rotation.z=Math.sign(p.x)*-.12;
+    poleDummy.updateMatrix();
+    arms.setMatrixAt(i,poleDummy.matrix);
+    poleDummy.position.set(p.x-Math.sign(p.x)*.82,5.16,p.z);
+    poleDummy.rotation.set(0,0,0);
+    poleDummy.updateMatrix();
+    bulbs.setMatrixAt(i,poleDummy.matrix);
+  });
+  arms.instanceMatrix.needsUpdate=true;bulbs.instanceMatrix.needsUpdate=true;
+  scene.add(arms,bulbs);
   // Distant low-poly hills give the horizon depth without expensive geometry.
   for(let i=0;i<22;i++){
     const hill=new THREE.Mesh(new THREE.ConeGeometry(18+Math.random()*28,20+Math.random()*38,5),mat(0x718476));
@@ -496,6 +552,8 @@ function updateDayNight(dt){
   if(twilight>.05)sunLight.color.lerp(new THREE.Color(0xff9a68),twilight*.52);
   renderer.toneMappingExposure=.72+daylight*.4;
 
+  if(cityWindowMaterial)cityWindowMaterial.emissiveIntensity=night*.9;
+  if(streetLampMaterial)streetLampMaterial.emissiveIntensity=night*2.2;
   const headlightPower=night*48;
   for(const beam of headlightSpots)beam.intensity=headlightPower;
   headlampMaterial.emissiveIntensity=1.15+night*1.35;
@@ -545,7 +603,8 @@ function update(dt){
 
   // Longitudinal vehicle dynamics: engine force, service braking and road resistance.
   const engineAcceleration=accelerating?19:0;
-  const wetBraking=THREE.MathUtils.lerp(1,.82,rainIntensity);\n  const brakeAcceleration=braking?38*wetBraking:0;
+  const wetBraking=THREE.MathUtils.lerp(1,.82,rainIntensity);
+  const brakeAcceleration=braking?38*wetBraking:0;
   const aerodynamicDrag=.0048*state.speed*state.speed;
   const rollingResistance=state.speed>0.15?1.05:0;
   state.speed += (engineAcceleration-brakeAcceleration-aerodynamicDrag-rollingResistance)*dt;
@@ -559,7 +618,8 @@ function update(dt){
 
   // Approximate tire grip and yaw response. At the grip limit the car starts to slide.
   const wheelbase=2.65;
-  const wetGrip=THREE.MathUtils.lerp(1,.68,rainIntensity);\n  const grip=(keys.handbrake?3.1:8.6)*wetGrip;
+  const wetGrip=THREE.MathUtils.lerp(1,.68,rainIntensity);
+  const grip=(keys.handbrake?3.1:8.6)*wetGrip;
   const requestedYaw=state.speed>0.1?(state.speed/wheelbase)*Math.tan(state.steer):0;
   const maxYaw=state.speed>1?(grip*9.81)/state.speed:requestedYaw;
   const yawRate=THREE.MathUtils.clamp(requestedYaw*(keys.handbrake?1.12:1),-maxYaw,maxYaw);
