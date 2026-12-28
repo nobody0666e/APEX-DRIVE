@@ -168,3 +168,19 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Kit geometry is procedural and low-poly, built from lightweight meshes and switched on the existing vehicle root.
 - The selected kit is mirrored in the existing garage preview clone and remains active when switching vehicle presets during the session.
 - This is a visual prototype; the added aero parts do not yet change aerodynamic handling or collision dimensions.
+
+
+## Live ride-height preview
+
+- Added independent front and rear visual ride-height controls in 5 mm steps, bounded to -80 mm through +80 mm.
+- The body/chassis visual group moves and pitches relative to the wheel pivots, keeping the tires visually planted while previewing rake and stance.
+- The garage clone receives the same front/rear setup immediately; a reset control restores the factory visual height.
+- Ride-height tuning is currently cosmetic only. Spring rates, damper response, wheel travel and collision geometry are unchanged.
+- Settings remain session-only.
+
+## Browser playtest build
+
+- The root index.html is the browser build and runs the same Three.js game code used by the mobile web view.
+- Use a modern browser with WebGL enabled; serve over HTTPS or localhost because the game loads Three.js as an ES module.
+- Desktop controls: WASD or arrow keys to drive, Space to brake, Shift to drift, V to switch camera and Escape to pause.
+- Touch controls are included for phones and tablets. The game is landscape-first; rotate a phone to landscape before testing.
