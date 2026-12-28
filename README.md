@@ -45,3 +45,9 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Smart lightweight NPC traffic with varied speeds, safe following distance, braking, lane changes, indicators and brake lights
 - Basic player-to-traffic collision response
 - Landscape-first mobile layout with a portrait rotation screen and best-effort browser orientation lock
+
+## Recent updates
+- Fixed escaped newline characters that could break JavaScript and HTML parsing.
+- Added exterior sports-car details: front grille, aero splitter, side skirts, rear spoiler supports, headlamps and tail lamps.
+- Added five-spoke alloy wheel detailing using lightweight procedural meshes.
+- Preserved the landscape-first mobile layout and portrait rotation overlay.
