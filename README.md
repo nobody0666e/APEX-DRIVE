@@ -6,6 +6,8 @@ A 3D open-world racing prototype built with Three.js.
 - Third-person 3D driving scene with a procedural sports car
 - Improved arcade vehicle dynamics with engine force, braking, aerodynamic drag and rolling resistance
 - Approximate tire grip, lateral inertia, steering response, body roll and controlled sliding
+- Four-wheel raycast suspension with spring-damper response and independent wheel travel
+- Chassis pitch under acceleration/braking and vertical body response
 - Chase camera that follows the car's heading
 - Keyboard controls (WASD / arrow keys, Space to brake)
 - Touch controls for phones and tablets
@@ -30,7 +32,7 @@ Then open http://localhost:8000.
 Three.js and the display font are loaded from CDNs, so the first launch requires an internet connection.
 
 ## Roadmap
-Raycast suspension and more detailed tire behavior, collision response, traffic AI, weather and day/night cycle, car selection and tuning, audio, expanded environments, save data and online play.
+More detailed tire friction and collision response, terrain bumps for suspension testing, traffic AI, weather and day/night cycle, car selection and tuning, audio, expanded environments, save data and online play.
 
 ## Note
 This is an early playable prototype, not a finished open-world racing game. Performance and visual quality depend on the device and browser.
