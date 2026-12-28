@@ -66,3 +66,14 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Vehicle spot headlights fade on at night and the headlamp and tail-lamp materials brighten
 - Lighting updates are throttled to ten updates per second to keep the mobile render loop lighter
 - Fixed the missing road line material declaration that could stop world construction
+
+
+## Dynamic weather
+
+- An automatic 180-second weather cycle gradually transitions from clear conditions into rain and back
+- Lightweight rain streaks use a single dynamic line-segment draw call with a capped particle count
+- Rain intensity gradually changes asphalt roughness and metalness to create a wet-road appearance
+- Procedural puddle patches fade in as rain builds
+- Distance fog thickens during rain to reduce visibility and add atmosphere
+- Weather simulation updates at up to 20 times per second rather than every render frame
+- Rain visuals are intentionally lightweight; this prototype does not yet implement physical tire aquaplaning, wiper animation, or true planar reflections
