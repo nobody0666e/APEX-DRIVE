@@ -13,7 +13,9 @@ let garagePreviewRenderer, garagePreviewScene, garagePreviewCamera, garagePrevie
 let garagePreviewAngle = -0.55;
 let cameraMode='chase', steeringWheel, speedNeedle, rpmNeedle, cockpitScreenMaterial, bodyPaintMaterial;
 let maxSpeed = 58;
+let brakePower = 38;
 let carTune = { acceleration:19, grip:8.6 };
+const tuneLevels = { engine:0, tires:0, brakes:0 };
 let selectedSetup = 'street';
 const vehicleVariants = {};
 let paused = false, quality = 2;
@@ -756,7 +758,7 @@ function update(dt){
   // Longitudinal vehicle dynamics: engine force, service braking and road resistance.
   const engineAcceleration=accelerating?carTune.acceleration:0;
   const wetBraking=THREE.MathUtils.lerp(1,.82,rainIntensity);
-  const brakeAcceleration=braking?38*wetBraking:0;
+  const brakeAcceleration=braking?brakePower*wetBraking:0;
   const aerodynamicDrag=.0048*state.speed*state.speed;
   const rollingResistance=state.speed>0.15?1.05:0;
   state.speed += (engineAcceleration-brakeAcceleration-aerodynamicDrag-rollingResistance)*dt;
@@ -865,8 +867,9 @@ function applyGarageSetup(name){
   const setup=garageSetups[name];
   if(!setup)return;
   selectedSetup=name;
-  maxSpeed=setup.topSpeed;
-  carTune={acceleration:setup.acceleration,grip:setup.grip};
+  maxSpeed=setup.topSpeed + tuneLevels.engine*2.2;
+  brakePower=38 + tuneLevels.brakes*5;
+  carTune={acceleration:setup.acceleration+tuneLevels.engine*1.6,grip:setup.grip+tuneLevels.tires*.38};
   if(bodyPaintMaterial)bodyPaintMaterial.color.setHex(setup.color);
   Object.entries(vehicleVariants).forEach(([key,variant])=>{variant.visible=key===setup.variant;});
   const modelName=document.querySelector('#garage-model');
@@ -881,8 +884,39 @@ function applyGarageSetup(name){
   const detail=document.querySelector('#garage-detail');
   if(detail)detail.textContent=setup.detail;
   const speed=document.querySelector('#garage-speed');
-  if(speed)speed.textContent=Math.round(setup.topSpeed*3.6)+' KM/H';
+  if(speed)speed.textContent=Math.round(maxSpeed*3.6)+' KM/H';
+  renderTuneStats();
   renderGaragePreview();
+}
+
+
+function renderTuneStats(){
+  const stats={
+    engine:{label:'ENGINE + TURBO',detail:'Raises acceleration and maximum speed.'},
+    tires:{label:'PERFORMANCE TYRES',detail:'Improves cornering grip and stability.'},
+    brakes:{label:'SPORT BRAKES',detail:'Increases braking force.'}
+  };
+  document.querySelectorAll('[data-upgrade]').forEach(button=>{
+    const key=button.dataset.upgrade;
+    const level=tuneLevels[key]||0;
+    const value=button.querySelector('[data-level]');
+    const action=button.querySelector('[data-action]');
+    if(value)value.textContent='LEVEL '+level+'/3';
+    if(action)action.textContent=level===3?'MAXED':'UPGRADE';
+    button.classList.toggle('maxed',level===3);
+    button.setAttribute('aria-label',stats[key].label+', level '+level+' of 3');
+  });
+  const engine=document.querySelector('#tune-engine-stat');
+  const grip=document.querySelector('#tune-grip-stat');
+  const brakes=document.querySelector('#tune-brake-stat');
+  if(engine)engine.textContent=Math.round(maxSpeed*3.6)+' KM/H';
+  if(grip)grip.textContent=carTune.grip.toFixed(1);
+  if(brakes)brakes.textContent=Math.round(brakePower);
+}
+function upgradePart(key){
+  if(!(key in tuneLevels))return;
+  tuneLevels[key]=(tuneLevels[key]+1)%4;
+  applyGarageSetup(selectedSetup);
 }
 
 function initGaragePreview(){
@@ -982,6 +1016,9 @@ document.querySelector('#garage-btn').addEventListener('click',openGarage);
 document.querySelector('#garage-close').addEventListener('click',closeGarage);
 document.querySelectorAll('[data-preset]').forEach(button=>{
   button.addEventListener('click',()=>applyGarageSetup(button.dataset.preset));
+});
+document.querySelectorAll('[data-upgrade]').forEach(button=>{
+  button.addEventListener('click',()=>upgradePart(button.dataset.upgrade));
 });
 applyGarageSetup('street');
 initGaragePreview();
