@@ -10,7 +10,7 @@ const qualityName = document.querySelector('#quality-name');
 
 let renderer, scene, camera, car, wheels = [], road;
 let paused = false, quality = 2;
-const keys = { gas:false, brake:false, left:false, right:false };
+const keys = { gas:false, brake:false, left:false, right:false, handbrake:false };
 const state = { speed:0, steer:0, heading:0, x:0, z:0, lateralSpeed:0, bodyRoll:0, bodyPitch:0, bodyY:0, verticalVelocity:0, previousSpeed:0 };
 const maxSpeed = 58;
 const clock = new THREE.Clock();
@@ -187,15 +187,18 @@ function update(dt){
 
   // Approximate tire grip and yaw response. At the grip limit the car starts to slide.
   const wheelbase=2.65;
-  const grip=8.6;
+  const grip=keys.handbrake?3.1:8.6;
   const requestedYaw=state.speed>0.1?(state.speed/wheelbase)*Math.tan(state.steer):0;
   const maxYaw=state.speed>1?(grip*9.81)/state.speed:requestedYaw;
-  const yawRate=THREE.MathUtils.clamp(requestedYaw,-maxYaw,maxYaw);
+  const yawRate=THREE.MathUtils.clamp(requestedYaw*(keys.handbrake?1.12:1),-maxYaw,maxYaw);
   state.heading += yawRate*dt;
 
   // Lateral inertia gives cornering a little weight and allows controlled arcade drifting.
-  state.lateralSpeed += (-yawRate*state.speed-state.lateralSpeed*4.2)*dt;
-  state.lateralSpeed=THREE.MathUtils.clamp(state.lateralSpeed,-state.speed*.42,state.speed*.42);
+  const lateralDamping=keys.handbrake?1.35:4.2;
+  state.lateralSpeed += (-yawRate*state.speed-state.lateralSpeed*lateralDamping)*dt;
+  const maxLateral=state.speed*(keys.handbrake?.72:.42);
+  state.lateralSpeed=THREE.MathUtils.clamp(state.lateralSpeed,-maxLateral,maxLateral);
+  if(keys.handbrake) state.speed=Math.max(0,state.speed-5.5*dt);
 
   const forward=new THREE.Vector3(Math.sin(state.heading),0,-Math.cos(state.heading));
   const right=new THREE.Vector3(Math.cos(state.heading),0,Math.sin(state.heading));
@@ -248,7 +251,7 @@ function animate(){
 function onResize(){ if(!renderer)return; camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,quality===0?1:quality===1?1.25:1.6)); }
 function setPause(value){ paused=value; pauseScreen.classList.toggle('hidden',!paused); document.querySelector('#pause-btn').textContent=paused?'▶':'Ⅱ'; }
 function resetCar(){ state.speed=0;state.steer=0;state.heading=0;state.x=0;state.z=0;state.lateralSpeed=0;state.bodyRoll=0;state.bodyPitch=0;state.bodyY=0;state.verticalVelocity=0;state.previousSpeed=0;for(const obstacle of collisionObjects)obstacle.hit=false;for(const w of wheels){w.length=w.restLength;w.previousLength=w.restLength;w.pivot.position.y=suspensionConfig.mountHeight-w.restLength;}car.position.set(0,0,0);car.rotation.set(0,0,0);setPause(false); }
-function setKey(code,down){ if(code==='KeyW'||code==='ArrowUp')keys.gas=down;if(code==='KeyS'||code==='ArrowDown'||code==='Space')keys.brake=down;if(code==='KeyA'||code==='ArrowLeft')keys.left=down;if(code==='KeyD'||code==='ArrowRight')keys.right=down; }
+function setKey(code,down){ if(code==='KeyW'||code==='ArrowUp')keys.gas=down;if(code==='KeyS'||code==='ArrowDown'||code==='Space')keys.brake=down;if(code==='KeyA'||code==='ArrowLeft')keys.left=down;if(code==='KeyD'||code==='ArrowRight')keys.right=down;if(code==='ShiftLeft'||code==='ShiftRight')keys.handbrake=down; }
 addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault(); if(e.code==='Escape')setPause(!paused);setKey(e.code,true); });
 addEventListener('keyup',e=>setKey(e.code,false));
 document.querySelector('#pause-btn').addEventListener('click',()=>setPause(!paused));
