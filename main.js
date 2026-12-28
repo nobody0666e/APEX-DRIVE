@@ -18,8 +18,8 @@ let carTune = { acceleration:19, grip:8.6 };
 const tuneLevels = { engine:0, tires:0, brakes:0 };
 let selectedSetup = 'street';
 const vehicleVariants = {};
-const visualTune = { paint:0xd83c2e, rim:0xc5cbd1, spoiler:true, kit:'street' };
-let spoilerGroup, alloyWheelMaterial;
+const visualTune = { paint:0xd83c2e, rim:0xc5cbd1, spoiler:true, kit:'street', frontHeight:0, rearHeight:0 };
+let spoilerGroup, alloyWheelMaterial, chassisVisualGroup;
 const visualKitGroups = {};
 let paused = false, quality = 2;
 const keys = { gas:false, brake:false, left:false, right:false, handbrake:false };
@@ -584,6 +584,16 @@ function makeCar(){
     hub.rotation.z=Math.PI/2;
     pivot.add(hub);
   }
+  // Keep the four wheel pivots outside the visual chassis so ride-height changes move the body, not the tires.
+  chassisVisualGroup=new THREE.Group();
+  chassisVisualGroup.name='chassis-visual';
+  const wheelPivots=new Set(wheels.map(wheel=>wheel.pivot));
+  for(const child of [...group.children]){
+    if(wheelPivots.has(child))continue;
+    group.remove(child);
+    chassisVisualGroup.add(child);
+  }
+  group.add(chassisVisualGroup);
   group.position.set(0,0,0); return group;
 }
 
@@ -934,10 +944,18 @@ function applyGarageSetup(name){
 
 function applyVisualSetup(){
   if(bodyPaintMaterial)bodyPaintMaterial.color.setHex(visualTune.paint);
+  applyRideHeight();
   if(alloyWheelMaterial)alloyWheelMaterial.color.setHex(visualTune.rim);
   if(spoilerGroup)spoilerGroup.visible=visualTune.spoiler;
   Object.entries(visualKitGroups).forEach(([key,group])=>{group.visible=visualTune.kit===key;});
   if(garagePreviewCar){
+    const previewChassis=garagePreviewCar.getObjectByName('chassis-visual');
+    if(previewChassis){
+      const front=visualTune.frontHeight*.001;
+      const rear=visualTune.rearHeight*.001;
+      previewChassis.position.y=(front+rear)*.5;
+      previewChassis.rotation.x=(front-rear)/2.7;
+    }
     const previewSpoiler=garagePreviewCar.getObjectByName('visual-spoiler');
     if(previewSpoiler)previewSpoiler.visible=visualTune.spoiler;
     Object.entries(visualKitGroups).forEach(([key,group])=>{
@@ -947,6 +965,13 @@ function applyVisualSetup(){
   }
   renderVisualStats();
   renderGaragePreview();
+}
+function applyRideHeight(){
+  if(!chassisVisualGroup)return;
+  const front=visualTune.frontHeight*.001;
+  const rear=visualTune.rearHeight*.001;
+  chassisVisualGroup.position.y=(front+rear)*.5;
+  chassisVisualGroup.rotation.x=(front-rear)/2.7;
 }
 function renderVisualStats(){
   document.querySelectorAll('[data-paint]').forEach(button=>{
@@ -964,6 +989,16 @@ function renderVisualStats(){
     button.classList.toggle('selected',active);
     button.setAttribute('aria-pressed',String(active));
   });
+  const frontSlider=document.querySelector('#front-height');
+  const rearSlider=document.querySelector('#rear-height');
+  const frontValue=document.querySelector('#front-height-value');
+  const rearValue=document.querySelector('#rear-height-value');
+  if(frontSlider)frontSlider.value=String(visualTune.frontHeight);
+  if(rearSlider)rearSlider.value=String(visualTune.rearHeight);
+  if(frontValue)frontValue.textContent=(visualTune.frontHeight>0?'+':'')+visualTune.frontHeight+' MM';
+  if(rearValue)rearValue.textContent=(visualTune.rearHeight>0?'+':'')+visualTune.rearHeight+' MM';
+  const resetHeight=document.querySelector('#reset-height');
+  if(resetHeight)resetHeight.disabled=visualTune.frontHeight===0&&visualTune.rearHeight===0;
   const spoilerButton=document.querySelector('#spoiler-toggle');
   if(spoilerButton){
     spoilerButton.textContent=visualTune.spoiler?'SPOILER: ON':'SPOILER: OFF';
@@ -973,6 +1008,12 @@ function renderVisualStats(){
 function setVisualPaint(color){visualTune.paint=color;applyVisualSetup();}
 function setRimFinish(color){visualTune.rim=color;applyVisualSetup();}
 function setBodyKit(kit){if(!['street','track','wide'].includes(kit))return;visualTune.kit=kit;applyVisualSetup();}
+function setRideHeight(axle,value){
+  if(axle!=='front'&&axle!=='rear')return;
+  visualTune[axle+'Height']=THREE.MathUtils.clamp(Math.round(Number(value)/5)*5,-80,80);
+  applyVisualSetup();
+}
+function resetRideHeight(){visualTune.frontHeight=0;visualTune.rearHeight=0;applyVisualSetup();}
 function toggleSpoiler(){visualTune.spoiler=!visualTune.spoiler;applyVisualSetup();}
 
 function renderTuneStats(){
@@ -1115,6 +1156,9 @@ document.querySelectorAll('[data-kit]').forEach(button=>{
   button.addEventListener('click',()=>setBodyKit(button.dataset.kit));
 });
 document.querySelector('#spoiler-toggle').addEventListener('click',toggleSpoiler);
+document.querySelector('#front-height').addEventListener('input',event=>setRideHeight('front',event.target.value));
+document.querySelector('#rear-height').addEventListener('input',event=>setRideHeight('rear',event.target.value));
+document.querySelector('#reset-height').addEventListener('click',resetRideHeight);
 applyGarageSetup('street');
 initGaragePreview();
 document.querySelector('#quality-btn').addEventListener('click',()=>{quality=(quality+1)%3;qualityName.textContent=['LOW','MEDIUM','HIGH'][quality];renderer.shadowMap.enabled=quality===2;onResize();});
