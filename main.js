@@ -14,6 +14,12 @@ const keys = { gas:false, brake:false, left:false, right:false };
 const state = { speed:0, steer:0, heading:0, x:0, z:0, lateralSpeed:0, bodyRoll:0, bodyPitch:0, bodyY:0, verticalVelocity:0, previousSpeed:0 };
 const maxSpeed = 58;
 const clock = new THREE.Clock();
+const suspensionRaycaster = new THREE.Raycaster();
+const suspensionDown = new THREE.Vector3(0,-1,0);
+const suspensionOrigin = new THREE.Vector3();
+const suspensionGrounds = [];
+const suspensionConfig = { mountHeight:.82, tireRadius:.43, springRate:54, damping:8.5, minLength:.22, maxLength:.52, mass:1 };
+
 
 try { init(); animate(); } catch (error) { console.error(error); errorBox.classList.remove('hidden'); loading.classList.add('done'); }
 
@@ -99,12 +105,6 @@ function makeCar(){
   group.position.set(0,0,0); return group;
 }
 
-
-const suspensionRaycaster = new THREE.Raycaster();
-const suspensionDown = new THREE.Vector3(0,-1,0);
-const suspensionOrigin = new THREE.Vector3();
-const suspensionGrounds = [];
-const suspensionConfig = { mountHeight:.82, tireRadius:.43, springRate:54, damping:8.5, minLength:.22, maxLength:.52, mass:1 };
 
 function updateSuspension(dt){
   let totalSpringForce=0;
