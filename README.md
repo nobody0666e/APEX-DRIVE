@@ -78,9 +78,22 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Weather simulation updates at up to 20 times per second rather than every render frame
 - Rain visuals are intentionally lightweight; this prototype does not yet implement physical tire aquaplaning, wiper animation, or true planar reflections
 
-\n## Wet-road handling update
-\n- Rain intensity now reduces the approximate tire-grip limit, making steering and cornering less stable on wet asphalt.
-\n- Braking force is slightly reduced as rain builds, so stopping distances become longer in wet conditions.
-\n- Lightweight wheel-spray particles appear behind the car during rainy driving, using one point-cloud draw call.
-\n- The handling changes are arcade-style approximations, not a validated tire or fluid simulation.
-\n
+
+## Wet-road handling update
+
+- Rain intensity now reduces the approximate tire-grip limit, making steering and cornering less stable on wet asphalt.
+
+- Braking force is slightly reduced as rain builds, so stopping distances become longer in wet conditions.
+
+- Lightweight wheel-spray particles appear behind the car during rainy driving, using one point-cloud draw call.
+
+- The handling changes are arcade-style approximations, not a validated tire or fluid simulation.
+
+
+
+## Night city lighting
+
+- Building windows now use one instanced mesh and gradually glow as the day/night cycle reaches darkness.
+- Roadside street-lamp poles, arms and bulbs are instanced to limit draw calls.
+- Street-lamp bulbs and building windows fade up at night and fade down during daylight.
+- These are emissive visual fixtures; localized street-light illumination and wet-road light reflections are not yet simulated.
