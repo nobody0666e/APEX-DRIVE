@@ -175,9 +175,44 @@ function box(parent,w,h,d,material,x=0,y=0,z=0){ const m=new THREE.Mesh(new THRE
 function makeWorld(){
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(900,900),mat(0x68765f)); ground.rotation.x=-Math.PI/2; ground.position.y=-.12; ground.receiveShadow=true; scene.add(ground);
   suspensionGrounds.push(ground);
-  const roadMat = mat(0x252a30,.96), lineMat = new THREE.MeshBasicMaterial({color:0xe9e5d6});
+  const roadMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,metalness:.02});
+  const asphaltCanvas=document.createElement('canvas');
+  asphaltCanvas.width=256;asphaltCanvas.height=256;
+  const asphaltCtx=asphaltCanvas.getContext('2d');
+  const asphaltPixels=asphaltCtx.createImageData(256,256);
+  for(let i=0;i<asphaltPixels.data.length;i+=4){
+    const grain=30+Math.random()*34;
+    asphaltPixels.data[i]=grain;
+    asphaltPixels.data[i+1]=grain+1;
+    asphaltPixels.data[i+2]=grain+3;
+    asphaltPixels.data[i+3]=255;
+  }
+  asphaltCtx.putImageData(asphaltPixels,0,0);
+  const asphaltTexture=new THREE.CanvasTexture(asphaltCanvas);
+  asphaltTexture.wrapS=THREE.RepeatWrapping;asphaltTexture.wrapT=THREE.RepeatWrapping;
+  asphaltTexture.repeat.set(3,105);asphaltTexture.colorSpace=THREE.SRGBColorSpace;
+  roadMat.map=asphaltTexture;roadMat.needsUpdate=true;
   road = new THREE.Group(); scene.add(road);
-  box(road,18,.12,900,roadMat,0,-.02,0);
+  const roadSurface=new THREE.Mesh(new THREE.PlaneGeometry(18,900),roadMat);
+  roadSurface.rotation.x=-Math.PI/2;roadSurface.position.y=.04;
+  roadSurface.receiveShadow=true;road.add(roadSurface);
+  suspensionGrounds.push(roadSurface);
+  // Build all dashed lane dividers into one geometry to keep draw calls low on phones.
+  const markPositions=[],markIndices=[];
+  let vertex=0;
+  for(const x of [-3,0,3]){
+    for(let z=-440;z<440;z+=12){
+      const half=.065, length=5;
+      markPositions.push(x-half,.052,z, x+half,.052,z, x+half,.052,z+length, x-half,.052,z+length);
+      markIndices.push(vertex,vertex+2,vertex+1,vertex,vertex+3,vertex+2);
+      vertex+=4;
+    }
+  }
+  const markingGeometry=new THREE.BufferGeometry();
+  markingGeometry.setAttribute('position',new THREE.Float32BufferAttribute(markPositions,3));
+  markingGeometry.setIndex(markIndices);markingGeometry.computeVertexNormals();
+  const markings=new THREE.Mesh(markingGeometry,new THREE.MeshBasicMaterial({color:0xe9e5d6}));
+  markings.frustumCulled=false;road.add(markings);
   // Low-profile raised strips provide repeatable suspension test surfaces.
   const bumpMat = mat(0x34383b,.94);
   for (const z of [-32,-78,-124,-170,-216,-262,-308,-354,-400]) {
