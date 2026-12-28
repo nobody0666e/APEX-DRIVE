@@ -51,3 +51,8 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Added exterior sports-car details: front grille, aero splitter, side skirts, rear spoiler supports, headlamps and tail lamps.
 - Added five-spoke alloy wheel detailing using lightweight procedural meshes.
 - Preserved the landscape-first mobile layout and portrait rotation overlay.
+
+## Road surface update
+
+- Procedural asphalt grain texture generated locally at startup, with repeating UVs and a high-roughness road material
+- Three dashed lane-divider lines combined into one lightweight geometry to reduce draw calls on mobile
