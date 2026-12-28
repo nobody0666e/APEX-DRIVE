@@ -22,7 +22,13 @@ const collisionObjects = [];
 const trafficCars = [];
 const trafficLanes = [-4.8, 0, 4.8];
 let trafficClock = 0;
-let hemiLight, sunLight, headlampMaterial, tailLampMaterial;
+let hemiLight, sunLight, headlampMaterial, tailLampMaterial, roadMaterial, rainLines, puddleMaterial;
+const rainDrops = 260;
+let rainPositions, rainVelocities;
+let weatherPhase = 0;
+let weatherAccumulator = 0;
+let rainIntensity = 0;
+const weatherCycleSeconds = 180;
 const headlightSpots = [];
 let dayPhase = 0.23;
 let dayUpdateAccumulator = 0;
@@ -202,11 +208,13 @@ function makeWorld(){
   asphaltTexture.wrapS=THREE.RepeatWrapping;asphaltTexture.wrapT=THREE.RepeatWrapping;
   asphaltTexture.repeat.set(3,105);asphaltTexture.colorSpace=THREE.SRGBColorSpace;
   roadMat.map=asphaltTexture;roadMat.needsUpdate=true;
+  roadMaterial=roadMat;
   road = new THREE.Group(); scene.add(road);
   const roadSurface=new THREE.Mesh(new THREE.PlaneGeometry(18,900),roadMat);
   roadSurface.rotation.x=-Math.PI/2;roadSurface.position.y=.04;
   roadSurface.receiveShadow=true;road.add(roadSurface);
   suspensionGrounds.push(roadSurface);
+  initWeatherVisuals();
   // Build all dashed lane dividers into one geometry to keep draw calls low on phones.
   const markPositions=[],markIndices=[];
   let vertex=0;
@@ -337,6 +345,84 @@ function makeCar(){
 
 
 
+
+function initWeatherVisuals(){
+  rainPositions=new Float32Array(rainDrops*2*3);
+  rainVelocities=new Float32Array(rainDrops*3);
+  for(let i=0;i<rainDrops;i++){
+    const p=i*6;
+    const x=state.x+(Math.random()-.5)*26;
+    const y=2+Math.random()*18;
+    const z=state.z-8-Math.random()*42;
+    rainPositions[p]=x;rainPositions[p+1]=y;rainPositions[p+2]=z;
+    rainPositions[p+3]=x-.08;rainPositions[p+4]=y-.55;rainPositions[p+5]=z-.04;
+    rainVelocities[i*3]=1.2+Math.random()*1.8;
+    rainVelocities[i*3+1]=18+Math.random()*10;
+    rainVelocities[i*3+2]=1+Math.random()*1.5;
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+  geometry.setDrawRange(0,rainDrops*2);
+  const material=new THREE.LineBasicMaterial({color:0xb8d9ef,transparent:true,opacity:0,depthWrite:false});
+  rainLines=new THREE.LineSegments(geometry,material);
+  rainLines.frustumCulled=false;
+  scene.add(rainLines);
+
+  puddleMaterial=new THREE.MeshStandardMaterial({
+    color:0x263b4a,metalness:.22,roughness:.22,
+    transparent:true,opacity:0,depthWrite:false
+  });
+  for(let i=0;i<26;i++){
+    const width=.5+Math.random()*2.2;
+    const length=1.2+Math.random()*5.5;
+    const patch=new THREE.Mesh(new THREE.PlaneGeometry(width,length),puddleMaterial);
+    patch.rotation.x=-Math.PI/2;
+    patch.position.set((Math.random()-.5)*13,.050,-420+i*32+(Math.random()-.5)*18);
+    patch.renderOrder=1;
+    road.add(patch);
+  }
+}
+
+function updateWeather(dt){
+  weatherAccumulator+=dt;
+  if(weatherAccumulator<.05)return;
+  const step=weatherAccumulator;
+  weatherAccumulator=0;
+  weatherPhase=(weatherPhase+step/weatherCycleSeconds)%1;
+  const rainWave=Math.sin(weatherPhase*Math.PI*2);
+  const targetRain=smoothStep(.22,.92,rainWave);
+  rainIntensity=THREE.MathUtils.lerp(rainIntensity,targetRain,Math.min(1,step*.42));
+
+  if(rainLines){
+    const positions=rainLines.geometry.attributes.position.array;
+    for(let i=0;i<rainDrops;i++){
+      const p=i*6,v=i*3;
+      positions[p]-=rainVelocities[v]*step;
+      positions[p+1]-=rainVelocities[v+1]*step;
+      positions[p+2]+=rainVelocities[v+2]*step;
+      if(positions[p+1]<-.5 || Math.abs(positions[p]-state.x)>19 || positions[p+2]>state.z+2){
+        const x=state.x+(Math.random()-.5)*26;
+        const y=9+Math.random()*13;
+        const z=state.z-8-Math.random()*45;
+        positions[p]=x;positions[p+1]=y;positions[p+2]=z;
+      }
+      positions[p+3]=positions[p]-.08;
+      positions[p+4]=positions[p+1]-.55;
+      positions[p+5]=positions[p+2]-.04;
+    }
+    rainLines.geometry.attributes.position.needsUpdate=true;
+    rainLines.material.opacity=rainIntensity*.62;
+    rainLines.visible=rainIntensity>.025;
+  }
+
+  if(roadMaterial){
+    roadMaterial.roughness=.96-rainIntensity*.67;
+    roadMaterial.metalness=.02+rainIntensity*.2;
+  }
+  if(puddleMaterial)puddleMaterial.opacity=rainIntensity*.34;
+  if(scene.fog)scene.fog.far=310-rainIntensity*125;
+}
+
 function smoothStep(edge0,edge1,value){
   const t=THREE.MathUtils.clamp((value-edge0)/(edge1-edge0),0,1);
   return t*t*(3-2*t);
@@ -450,6 +536,7 @@ function update(dt){
 
   updateTraffic(dt);
   updateDayNight(dt);
+  updateWeather(dt);
 
   // Road boundary response: soft correction instead of an abrupt position teleport.
   const edge=7.1;
