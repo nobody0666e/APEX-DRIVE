@@ -36,6 +36,7 @@
 .garage-option.selected{border-color:var(--accent);background:#ff5b3512}
 .paint-dot{display:block;width:24px;height:8px;border-radius:8px;margin-bottom:12px;box-shadow:0 0 12px #ffffff25}
 .paint-dot.red{background:#d83c2e}.paint-dot.blue{background:#168bd0}.paint-dot.silver{background:#e6e8ed}
+#garage-model{font:800 21px 'Barlow Condensed';letter-spacing:1px}
 .garage-option strong,.garage-option small{display:block}
 .garage-option strong{font:800 15px 'Barlow Condensed';letter-spacing:1px}
 .garage-option small{font-size:9px;color:#98a3ae;margin-top:4px}
