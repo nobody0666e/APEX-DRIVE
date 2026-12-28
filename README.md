@@ -28,11 +28,10 @@ python -m http.server 8000
 ```
 Then open http://localhost:8000.
 
-## Publish with GitHub Pages
-1. Open **Settings → Pages** in this repository.
-2. Under **Build and deployment**, choose **Deploy from a branch**.
-3. Select branch **main** and folder **/(root)**, then Save.
-4. Open the published Pages URL after deployment completes.
+## Browser playtest deployment
+The project is connected to Cloudflare Pages for automatic deployment from the `main` branch. The browser build URL is https://apex-drive-38x.pages.dev. Each successful push should trigger a new deployment. If the first deployment has not appeared yet, check the Cloudflare Pages project dashboard and its Git integration status.
+
+A GitHub Actions Pages workflow is also included as an optional alternative, but the Cloudflare Pages project is the primary browser preview target.
 
 Three.js and the display font are loaded from CDNs, so the first launch requires an internet connection.
 
@@ -175,15 +174,15 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Added independent front and rear visual ride-height controls in 5 mm steps, bounded to -80 mm through +80 mm.
 - The body/chassis visual group moves and pitches relative to the wheel pivots, keeping the tires visually planted while previewing rake and stance.
 - The garage clone receives the same front/rear setup immediately; a reset control restores the factory visual height.
-- Ride-height tuning is currently cosmetic only. Spring rates, damper response, wheel travel and collision geometry are unchanged.
+- Front/rear ride height currently adjusts the visual chassis stance only; wheel travel and collision geometry remain unchanged.
+- Spring-rate and damper sliders change the live raycast suspension force calculation. Spring rate is adjustable from 30 to 90 and damping from 4.0 to 16.0; both reset with the ride-height reset button.
 - Settings remain session-only.
 
 ## Browser playtest build
 
 - The root index.html is the browser build and runs the same Three.js game code used by the mobile web view.
 - A GitHub Actions workflow is included at `.github/workflows/pages.yml` to publish the root folder to GitHub Pages.
-- The workflow can enable the repository's Pages site automatically when GitHub grants the required repository permission.
-- If Pages is not enabled yet, open Settings → Pages and choose **GitHub Actions** as the build source; then run the workflow from the Actions tab if the first push did not start it automatically.
+- The primary live browser preview is hosted on Cloudflare Pages at https://apex-drive-38x.pages.dev; GitHub Actions Pages remains an optional fallback.
 - Use a modern browser with WebGL enabled; serve over HTTPS or localhost because the game loads Three.js as an ES module.
 - Desktop controls: WASD or arrow keys to drive, Space to brake, Shift to drift, V to switch camera and Escape to pause.
 - Touch controls are included for phones and tablets. The game is landscape-first; rotate a phone to landscape before testing.
