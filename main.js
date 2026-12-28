@@ -950,9 +950,11 @@ function renderGaragePreview(){
   if(!garagePreviewRenderer || !garagePreviewScene)return;
   if(garagePreviewCar){
     garagePreviewCar.rotation.y=garagePreviewAngle;
-    Object.entries(vehicleVariants).forEach(([key,variant])=>{
-      const previewVariant=garagePreviewCar.getObjectByName(variant.name);
-      if(previewVariant)previewVariant.visible=variant.visible;
+    Object.values(vehicleVariants).forEach(variant=>{
+      const sourceIndex=car.children.indexOf(variant);
+      if(sourceIndex>=0 && garagePreviewCar.children[sourceIndex]){
+        garagePreviewCar.children[sourceIndex].visible=variant.visible;
+      }
     });
   }
   garagePreviewRenderer.render(garagePreviewScene,garagePreviewCamera);
