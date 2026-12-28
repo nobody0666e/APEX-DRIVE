@@ -181,6 +181,8 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 ## Browser playtest build
 
 - The root index.html is the browser build and runs the same Three.js game code used by the mobile web view.
+- A GitHub Actions workflow is included at `.github/workflows/pages.yml` to publish the root folder to GitHub Pages.
+- If Pages is not enabled yet, open Settings → Pages and choose **GitHub Actions** as the build source; then run the workflow from the Actions tab if the first push did not start it automatically.
 - Use a modern browser with WebGL enabled; serve over HTTPS or localhost because the game loads Three.js as an ES module.
 - Desktop controls: WASD or arrow keys to drive, Space to brake, Shift to drift, V to switch camera and Escape to pause.
 - Touch controls are included for phones and tablets. The game is landscape-first; rotate a phone to landscape before testing.
