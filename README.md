@@ -151,3 +151,12 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Brake levels increase the service-braking force, with wet-weather braking still applied.
 - The garage displays live top-speed, grip and brake-force values after each change.
 - Tuning is session-only for now; no currency, save file or permanent progression system is implemented yet.
+
+
+## Live visual customization
+
+- Added five body-paint swatches with immediate material updates on the vehicle and garage preview.
+- Added three alloy-wheel finish colors that update the shared wheel material.
+- Added a functional spoiler on/off toggle using a lightweight procedural rear wing.
+- Visual changes remain active while switching vehicle presets during the current session.
+- These cosmetic settings are session-only; persistent garage saves and deeper body-kit geometry are future work.
