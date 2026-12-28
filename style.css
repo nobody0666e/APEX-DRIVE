@@ -89,3 +89,13 @@
 .kit-option{flex:1;min-width:0;padding:7px 5px;border:1px solid var(--line);background:#ffffff08;color:#aab4bf;font-size:8px;font-weight:700;letter-spacing:.55px;cursor:pointer}
 .kit-option.selected{border-color:var(--accent);background:#ff5b3518;color:#ffad98}
 @media(max-height:500px){.kit-option{padding:5px 3px;font-size:7px}}
+
+
+/* Compact front/rear ride-height controls */
+.height-control{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:12px;min-height:27px;border-top:1px solid #ffffff0d}
+.height-control label{display:flex;justify-content:space-between;gap:5px;font-size:8px;font-weight:700;letter-spacing:.8px;color:#9eabb8}
+.height-control label b{color:#ffad98;font:700 11px 'Barlow Condensed';white-space:nowrap}
+.height-control input{width:100%;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+.height-note{margin:2px 0 5px 102px;font-size:7px;letter-spacing:1px;color:#71808d}
+#reset-height:disabled{opacity:.35;cursor:default}
+@media(max-height:500px){.height-control{min-height:22px}.height-control input{height:15px}.height-note{margin-bottom:2px}}
