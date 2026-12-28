@@ -37,7 +37,8 @@ const skyDay = new THREE.Color(0x9eb7c8);
 const skyTwilight = new THREE.Color(0xc77f63);
 const skyNight = new THREE.Color(0x07111f);
 const skyCurrent = new THREE.Color();
-let cityWindowMaterial, streetLampMaterial;
+let cityWindowMaterial, streetLampMaterial, neonSignMaterial, cyanReflectionMaterial, pinkReflectionMaterial;
+let nightFactor = 0;
 
 let sprayPoints, sprayPositions, sprayVelocities, sprayLife;
 const sprayCount = 72;
@@ -328,6 +329,59 @@ function makeWorld(){
   });
   arms.instanceMatrix.needsUpdate=true;bulbs.instanceMatrix.needsUpdate=true;
   scene.add(arms,bulbs);
+
+  // Instanced neon facade signs keep the night-city accent lighting inexpensive.
+  const neonGeometry=new THREE.PlaneGeometry(1,1);
+  neonSignMaterial=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide});
+  const neonCyan=new THREE.InstancedMesh(neonGeometry,neonSignMaterial,12);
+  const neonMagentaMaterial=new THREE.MeshBasicMaterial({color:0xff4fd8,transparent:true,opacity:0,side:THREE.DoubleSide});
+  const neonMagenta=new THREE.InstancedMesh(neonGeometry,neonMagentaMaterial,12);
+  const neonDummy=new THREE.Object3D();
+  for(let i=0;i<12;i++){
+    const side=i%2?1:-1;
+    const z=-365+Math.floor(i/2)*62;
+    neonDummy.position.set(side*16.65,4.2+(i%3)*1.25,z);
+    neonDummy.rotation.set(0,side>0?-Math.PI/2:Math.PI/2,0);
+    neonDummy.scale.set(1.7,.62,1);
+    neonDummy.updateMatrix();
+    (i%2?neonMagenta:neonCyan).setMatrixAt(i,neonDummy.matrix);
+  }
+  neonCyan.instanceMatrix.needsUpdate=true;
+  neonMagenta.instanceMatrix.needsUpdate=true;
+  // A second pass fills the unused instances of each color with visible placements.
+  for(let i=0;i<12;i++){
+    const side=i%2?1:-1;
+    const z=-340+Math.floor(i/2)*62;
+    neonDummy.position.set(side*16.65,5.1+(i%3)*1.05,z);
+    neonDummy.rotation.set(0,side>0?-Math.PI/2:Math.PI/2,0);
+    neonDummy.scale.set(1.35,.48,1);
+    neonDummy.updateMatrix();
+    (i%2?neonMagenta:neonCyan).setMatrixAt(i,neonDummy.matrix);
+  }
+  neonCyan.instanceMatrix.needsUpdate=true;
+  neonMagenta.instanceMatrix.needsUpdate=true;
+  scene.add(neonCyan,neonMagenta);
+  neonSignMaterial=neonCyan.material;
+
+  // Stylized color streaks imitate neon on wet asphalt; these are not ray-traced reflections.
+  cyanReflectionMaterial=new THREE.MeshBasicMaterial({color:0x36dfff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+  pinkReflectionMaterial=new THREE.MeshBasicMaterial({color:0xff4fd8,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+  const reflectionGeometry=new THREE.PlaneGeometry(1,1);
+  const cyanReflections=new THREE.InstancedMesh(reflectionGeometry,cyanReflectionMaterial,14);
+  const pinkReflections=new THREE.InstancedMesh(reflectionGeometry,pinkReflectionMaterial,14);
+  for(let i=0;i<14;i++){
+    const x=-5.8+(i%7)*1.85;
+    const z=-390+Math.floor(i/7)*330+(i%3)*22;
+    neonDummy.position.set(x,.058,z);
+    neonDummy.rotation.set(-Math.PI/2,0,(i%2?-.08:.08));
+    neonDummy.scale.set(.12+Math.random()*.16,3+Math.random()*5,1);
+    neonDummy.updateMatrix();
+    (i%2?pinkReflections:cyanReflections).setMatrixAt(i,neonDummy.matrix);
+  }
+  cyanReflections.instanceMatrix.needsUpdate=true;
+  pinkReflections.instanceMatrix.needsUpdate=true;
+  road.add(cyanReflections,pinkReflections);
+
   // Distant low-poly hills give the horizon depth without expensive geometry.
   for(let i=0;i<22;i++){
     const hill=new THREE.Mesh(new THREE.ConeGeometry(18+Math.random()*28,20+Math.random()*38,5),mat(0x718476));
@@ -552,8 +606,13 @@ function updateDayNight(dt){
   if(twilight>.05)sunLight.color.lerp(new THREE.Color(0xff9a68),twilight*.52);
   renderer.toneMappingExposure=.72+daylight*.4;
 
+  nightFactor=night;
   if(cityWindowMaterial)cityWindowMaterial.emissiveIntensity=night*.9;
   if(streetLampMaterial)streetLampMaterial.emissiveIntensity=night*2.2;
+  if(neonSignMaterial)neonSignMaterial.opacity=night*.96;
+  if(neonSignMaterial&&neonSignMaterial.color)neonSignMaterial.color.setHex(0x35dfff);
+  if(cyanReflectionMaterial)cyanReflectionMaterial.opacity=nightFactor*rainIntensity*.34;
+  if(pinkReflectionMaterial)pinkReflectionMaterial.opacity=nightFactor*rainIntensity*.28;
   const headlightPower=night*48;
   for(const beam of headlightSpots)beam.intensity=headlightPower;
   headlampMaterial.emissiveIntensity=1.15+night*1.35;
