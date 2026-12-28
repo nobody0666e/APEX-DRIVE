@@ -101,7 +101,6 @@ function makeCar(){
 
 function update(dt){
   const accelerating=keys.gas, braking=keys.brake;
-  const speedBefore=state.speed;
 
   // Longitudinal vehicle dynamics: engine force, service braking and road resistance.
   const engineAcceleration=accelerating?19:0;
