@@ -50,3 +50,21 @@
 .garage-footer span:last-child{font-size:8px;letter-spacing:1px;color:#73808d;text-align:right}
 @media(max-height:500px){.garage-card{padding:13px 22px;max-height:94vh;overflow-y:auto}.garage-intro{margin:7px 0 9px}.garage-preview{height:116px}.garage-options{margin-top:8px}.garage-option{padding:9px}.paint-dot{margin-bottom:6px}.garage-footer{margin-top:9px}}
 @media(max-width:430px){.garage-footer{flex-direction:column}.garage-footer span:last-child{text-align:left}.garage-heading h2{font-size:34px}}
+
+/* Vehicle performance tuning */
+.tuning-heading{display:flex;justify-content:space-between;align-items:center;margin:15px 0 8px}
+.tuning-heading>span:last-child{font-size:8px;letter-spacing:1px;color:#778594}
+.tuning-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tune-part{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 8px;border:1px solid var(--line);background:#ffffff06;text-align:left;cursor:pointer}
+.tune-part:hover{border-color:#ff8a6c}
+.tune-icon{display:grid;place-items:center;flex:0 0 27px;height:27px;background:#ff5b351c;color:#ff9b80;font:800 15px 'Barlow Condensed'}
+.tune-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tune-copy strong{font:700 10px 'Barlow Condensed';letter-spacing:.5px;white-space:nowrap}
+.tune-copy small{font-size:8px;color:#9eabb8}
+.tune-part>b{margin-left:auto;font-size:7px;letter-spacing:.6px;color:#ff9b80;white-space:nowrap}
+.tune-part.maxed{border-color:#79cba0;background:#79cba012}
+.tune-part.maxed>b{color:#79cba0}
+.tune-stats{display:flex;gap:15px;flex-wrap:wrap;margin-top:9px;padding:8px 10px;background:#ffffff08;font-size:8px;letter-spacing:1px;color:#8f9ba7}
+.tune-stats b{color:#f4f6f8;margin-left:5px;font:700 12px 'Barlow Condensed'}
+@media(max-width:520px){.tuning-grid{grid-template-columns:1fr}.tune-part{padding:8px}.tuning-heading{margin-top:11px}}
+@media(max-height:500px){.garage-card{max-height:96vh;overflow-y:auto}.garage-preview{height:92px}.tuning-heading{margin:8px 0 5px}.tune-part{padding:6px}.tune-icon{height:23px}.tune-stats{margin-top:5px;padding:5px}}
