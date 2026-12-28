@@ -97,3 +97,11 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Roadside street-lamp poles, arms and bulbs are instanced to limit draw calls.
 - Street-lamp bulbs and building windows fade up at night and fade down during daylight.
 - These are emissive visual fixtures; localized street-light illumination and wet-road light reflections are not yet simulated.
+
+
+## Neon city accents and wet-road glow
+
+- Added instanced cyan and magenta neon facade panels that fade in with the night cycle.
+- Added instanced colored streaks on the road that become visible only when both night and rain intensity are present.
+- The road streaks are a lightweight artistic approximation, not physically accurate reflections or screen-space reflections.
+- Neon panels use instancing to limit additional draw calls.
