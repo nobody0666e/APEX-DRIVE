@@ -13,7 +13,7 @@
     <div class="topbar">
       <a class="brand" href="#"><span class="brand-mark">A</span><span>APEX<span class="brand-light"> DRIVE</span><small>OPEN WORLD RACING</small></span></a>
       <div class="top-status"><span class="live-dot"></span> FREE DRIVE <span class="divider">/</span> PROTOTYPE 0.1</div>
-      <div class="top-actions"><button id="view-btn" class="view-btn" aria-label="Switch camera view" aria-pressed="false">VIEW: CHASE</button><button id="pause-btn" class="icon-btn" aria-label="Pause">Ⅱ</button></div>
+      <div class="top-actions"><button id="garage-btn" class="view-btn" aria-label="Open garage" aria-expanded="false">GARAGE</button><button id="view-btn" class="view-btn" aria-label="Switch camera view" aria-pressed="false">VIEW: CHASE</button><button id="pause-btn" class="icon-btn" aria-label="Pause">Ⅱ</button></div>
     </div>
 
     <div id="rotate-overlay" class="rotate-overlay"><div class="rotate-icon">↻</div><strong>ROTATE YOUR DEVICE</strong><span>APEX DRIVE IS DESIGNED FOR LANDSCAPE</span></div>
@@ -47,6 +47,24 @@
       <div><span class="key">ESC</span> PAUSE</div>
       <div class="bottom-center">PUSH BEYOND LIMITS.</div>
       <button id="quality-btn" class="quality-btn">QUALITY: <b id="quality-name">HIGH</b></button>
+    </div>
+
+    <div id="garage-screen" class="garage-screen hidden">
+      <section class="garage-card">
+        <div class="garage-heading"><div><span class="eyebrow">APEX PERFORMANCE</span><h2>YOUR <em>GARAGE.</em></h2></div><button id="garage-close" class="garage-close" aria-label="Close garage">×</button></div>
+        <p class="garage-intro">Choose a driving setup. Each preset changes the car's paint and handling characteristics.</p>
+        <div class="garage-preview">
+          <div class="garage-car-mark">A</div>
+          <div><strong>APEX GT</strong><span>PROTOTYPE VEHICLE</span></div>
+          <b id="garage-speed">209 KM/H</b>
+        </div>
+        <div class="garage-options">
+          <button class="garage-option selected" data-preset="street" aria-pressed="true"><span class="paint-dot red"></span><strong>STREET</strong><small>Balanced setup</small></button>
+          <button class="garage-option" data-preset="sport" aria-pressed="false"><span class="paint-dot blue"></span><strong>SPORT</strong><small>Speed focused</small></button>
+          <button class="garage-option" data-preset="track" aria-pressed="false"><span class="paint-dot silver"></span><strong>TRACK</strong><small>Cornering focused</small></button>
+        </div>
+        <div class="garage-footer"><span id="garage-detail">Balanced everyday setup</span><span>SETUP SAVED FOR THIS SESSION</span></div>
+      </section>
     </div>
 
     <div id="pause-screen" class="pause-screen hidden">
