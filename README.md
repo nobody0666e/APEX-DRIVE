@@ -105,3 +105,12 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Added instanced colored streaks on the road that become visible only when both night and rain intensity are present.
 - The road streaks are a lightweight artistic approximation, not physically accurate reflections or screen-space reflections.
 - Neon panels use instancing to limit additional draw calls.
+
+
+## Cockpit and camera update
+
+- Added a lightweight cockpit interior with dashboard, steering wheel, two seats, center console and rear-view mirror.
+- Added illuminated instrument dials with speed-responsive needles and a small dashboard display.
+- Added a cockpit camera mode alongside the existing chase camera.
+- Switch camera modes with the VIEW button or the V key; the mobile interface keeps the control in the top bar.
+- Cockpit geometry uses simple procedural meshes and is an early visual prototype, not a detailed vehicle interior.
