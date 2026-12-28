@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#090d12" />
+  <meta name="description" content="APEX DRIVE - 3D open world racing prototype." />
+  <title>APEX DRIVE | Open World Racing</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <div class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">A</span><span>APEX<span class="brand-light"> DRIVE</span><small>OPEN WORLD RACING</small></span></a>
+      <div class="top-status"><span class="live-dot"></span> FREE DRIVE <span class="divider">/</span> PROTOTYPE 0.1</div>
+      <button id="pause-btn" class="icon-btn" aria-label="Pause">Ⅱ</button>
+    </div>
+
+    <div id="loading" class="loading"><div class="loader"></div><span>BUILDING YOUR WORLD</span></div>
+    <div id="error" class="error hidden">3D engine could not load. Check your internet connection and reload.</div>
+    <div id="scene"></div>
+
+    <section class="hud">
+      <div class="speed-panel">
+        <div class="speed-label">VELOCITY <span>KM/H</span></div>
+        <div class="speed-line"><strong id="speed">000</strong><span class="gear">D</span></div>
+        <div class="speed-track"><i id="speed-fill"></i></div>
+      </div>
+      <div class="mission-panel"><span class="eyebrow">CURRENT SESSION</span><strong>FREE ROAM</strong><small>Explore the open road</small></div>
+    </section>
+
+    <div class="hint" id="hint">WASD / ARROWS TO DRIVE <span>•</span> SPACE TO BRAKE</div>
+    <div class="mobile-controls" id="mobile-controls">
+      <div class="steer-controls">
+        <button data-control="left" aria-label="Steer left">‹</button>
+        <button data-control="right" aria-label="Steer right">›</button>
+      </div>
+      <div class="pedal-controls">
+        <button data-control="brake" class="brake">BRAKE</button>
+        <button data-control="gas" class="gas">GAS</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div><span class="key">ESC</span> PAUSE</div>
+      <div class="bottom-center">PUSH BEYOND LIMITS.</div>
+      <button id="quality-btn" class="quality-btn">QUALITY: <b id="quality-name">HIGH</b></button>
+    </div>
+
+    <div id="pause-screen" class="pause-screen hidden">
+      <div class="pause-card">
+        <span class="eyebrow">APEX DRIVE</span>
+        <h1>TAKE A<br /><em>BREATHER.</em></h1>
+        <p>Your car is waiting. The road isn't going anywhere.</p>
+        <button id="resume-btn" class="primary-btn">RESUME DRIVE <span>→</span></button>
+        <button id="reset-btn" class="secondary-btn">RESET POSITION</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
