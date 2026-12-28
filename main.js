@@ -13,6 +13,7 @@ let cameraMode='chase', steeringWheel, speedNeedle, rpmNeedle, cockpitScreenMate
 let maxSpeed = 58;
 let carTune = { acceleration:19, grip:8.6 };
 let selectedSetup = 'street';
+const vehicleVariants = {};
 let paused = false, quality = 2;
 const keys = { gas:false, brake:false, left:false, right:false, handbrake:false };
 const state = { speed:0, steer:0, heading:0, x:0, z:0, lateralSpeed:0, bodyRoll:0, bodyPitch:0, bodyY:0, verticalVelocity:0, previousSpeed:0 };
@@ -397,9 +398,53 @@ function makeCar(){
   const bodyMat=new THREE.MeshStandardMaterial({color:0xd83c2e,metalness:.72,roughness:.27});
   bodyPaintMaterial=bodyMat;
   const dark=mat(0x111820,.35,.3), glass=new THREE.MeshStandardMaterial({color:0x182b39,metalness:.5,roughness:.18,transparent:true,opacity:.22,depthWrite:false});
-  box(group,2.05,.62,4.25,bodyMat,0,.72,0);
-  box(group,1.62,.68,1.95,glass,0,1.28,-.35);
-  box(group,1.86,.13,1.1,bodyMat,0,1.03,-1.38);
+  const originalBody=box(group,2.05,.62,4.25,bodyMat,0,.72,0);
+  const originalGlass=box(group,1.62,.68,1.95,glass,0,1.28,-.35);
+  const originalHood=box(group,1.86,.13,1.1,bodyMat,0,1.03,-1.38);
+  originalBody.visible=false;originalGlass.visible=false;originalHood.visible=false;
+  const variantGlass=new THREE.MeshStandardMaterial({color:0x142633,metalness:.48,roughness:.2,transparent:true,opacity:.76,depthWrite:false});
+  const variantDark=mat(0x111820,.35,.3);
+  const addVariant=(key,build)=>{
+    const variant=new THREE.Group();
+    group.add(variant);
+    build(variant);
+    vehicleVariants[key]=variant;
+  };
+  // Three distinct silhouettes share the same cockpit, suspension and wheel rig.
+  addVariant('gt',variant=>{
+    box(variant,2.05,.62,4.25,bodyMat,0,.72,0);
+    box(variant,1.86,.13,1.1,bodyMat,0,1.03,-1.38);
+    box(variant,1.62,.68,1.95,variantGlass,0,1.28,-.35);
+    box(variant,1.64,.1,.68,bodyMat,0,1.64,-.42);
+    box(variant,2.05,.12,.28,variantDark,0,1.18,1.78);
+    for(const x of [-.82,.82])box(variant,.09,.34,.1,variantDark,x,1.02,1.72);
+  });
+  addVariant('rs',variant=>{
+    box(variant,2.12,.56,4.42,bodyMat,0,.68,0);
+    box(variant,1.96,.17,1.55,bodyMat,0,.99,-1.28);
+    box(variant,1.5,.57,1.72,variantGlass,0,1.19,-.28);
+    box(variant,1.55,.1,.68,bodyMat,0,1.51,-.34);
+    box(variant,2.18,.1,.34,variantDark,0,.43,2.12);
+    box(variant,2.02,.1,.22,bodyMat,0,1.43,1.72);
+    for(const x of [-.88,.88])box(variant,.08,.28,.1,variantDark,x,1.27,1.68);
+    for(const x of [-.78,.78])box(variant,.12,.18,.42,variantDark,x,.66,-1.82);
+  });
+  addVariant('xr',variant=>{
+    box(variant,2.14,.86,4.42,bodyMat,0,.84,0);
+    box(variant,1.98,.17,1.12,bodyMat,0,1.31,-1.48);
+    box(variant,1.78,.88,2.14,variantGlass,0,1.69,-.18);
+    box(variant,1.88,.13,1.72,bodyMat,0,2.17,-.18);
+    box(variant,2.18,.18,.36,variantDark,0,.48,2.17);
+    box(variant,2.18,.14,.3,variantDark,0,.5,-2.16);
+    for(const x of [-.78,.78]){
+      box(variant,.1,.12,1.8,variantDark,x,2.24,-.18);
+      box(variant,.1,.1,.12,variantDark,x,2.18,-1.02);
+      box(variant,.1,.1,.12,variantDark,x,2.18,.68);
+    }
+  });
+  vehicleVariants.gt.visible=true;
+  vehicleVariants.rs.visible=false;
+  vehicleVariants.xr.visible=false;
   box(group,1.9,.12,.32,dark,0,.5,2.12);
   box(group,1.9,.12,.3,mat(0xffd5a0,.25),0,.65,-2.14);
 
@@ -482,11 +527,7 @@ function makeCar(){
     // Small lower front air intakes add depth without expensive geometry.
     box(group,.24,.13,.045,grille,x*.72,.51,-2.19);
   }
-  const spoiler=box(group,2.05,.12,.28,dark,0,1.18,1.78); spoiler.position.y=1.2;
-  for(const x of [-.82,.82]){
-    const support=box(group,.09,.34,.1,dark,x,1.02,1.72);
-    support.rotation.x=-.12;
-  }
+  // Rear wings and roof accessories are part of each selectable body variant.
   // Five-spoke alloy wheels and center caps.
   const alloy=mat(0xc5cbd1,.24,.88);
   for(const wheel of wheels){
@@ -814,9 +855,9 @@ function setPause(value){ paused=value; pauseScreen.classList.toggle('hidden',!p
 function resetCar(){ state.speed=0;state.steer=0;state.heading=0;state.x=0;state.z=0;state.lateralSpeed=0;state.bodyRoll=0;state.bodyPitch=0;state.bodyY=0;state.verticalVelocity=0;state.previousSpeed=0;for(const obstacle of collisionObjects)obstacle.hit=false;for(const w of wheels){w.length=w.restLength;w.previousLength=w.restLength;w.pivot.position.y=suspensionConfig.mountHeight-w.restLength;}car.position.set(0,0,0);car.rotation.set(0,0,0);setPause(false); }
 function toggleCamera(){cameraMode=cameraMode==='chase'?'cockpit':'chase';const button=document.querySelector('#view-btn');if(button){button.textContent=cameraMode==='chase'?'VIEW: CHASE':'VIEW: COCKPIT';button.setAttribute('aria-pressed',String(cameraMode==='cockpit'));}}
 const garageSetups = {
-  street: { label:'STREET', color:0xd83c2e, topSpeed:58, acceleration:19, grip:8.6, detail:'Balanced everyday setup' },
-  sport: { label:'SPORT', color:0x168bd0, topSpeed:62, acceleration:21, grip:9.1, detail:'Quicker acceleration and higher speed' },
-  track: { label:'TRACK', color:0xe6e8ed, topSpeed:55, acceleration:18, grip:10.2, detail:'Sharper cornering and control' }
+  street: { label:'APEX GT', type:'GRAND TOURING COUPE', variant:'gt', color:0xd83c2e, topSpeed:58, acceleration:19, grip:8.6, detail:'Balanced grand touring performance' },
+  sport: { label:'VORTEX RS', type:'TRACK-FOCUSED SPORTS COUPE', variant:'rs', color:0x168bd0, topSpeed:64, acceleration:22, grip:8.9, detail:'Fast response and higher top speed' },
+  track: { label:'TITAN XR', type:'PERFORMANCE SUV', variant:'xr', color:0xe6e8ed, topSpeed:53, acceleration:18, grip:9.3, detail:'Stable handling and all-road character' }
 };
 function applyGarageSetup(name){
   const setup=garageSetups[name];
@@ -825,6 +866,11 @@ function applyGarageSetup(name){
   maxSpeed=setup.topSpeed;
   carTune={acceleration:setup.acceleration,grip:setup.grip};
   if(bodyPaintMaterial)bodyPaintMaterial.color.setHex(setup.color);
+  Object.entries(vehicleVariants).forEach(([key,variant])=>{variant.visible=key===setup.variant;});
+  const modelName=document.querySelector('#garage-model');
+  const modelType=document.querySelector('#garage-model-type');
+  if(modelName)modelName.textContent=setup.label;
+  if(modelType)modelType.textContent=setup.type;
   document.querySelectorAll('[data-preset]').forEach(button=>{
     const active=button.dataset.preset===name;
     button.classList.toggle('selected',active);
