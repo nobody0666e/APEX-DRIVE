@@ -22,6 +22,15 @@ const collisionObjects = [];
 const trafficCars = [];
 const trafficLanes = [-4.8, 0, 4.8];
 let trafficClock = 0;
+let hemiLight, sunLight, headlampMaterial, tailLampMaterial;
+const headlightSpots = [];
+let dayPhase = 0.23;
+let dayUpdateAccumulator = 0;
+const dayCycleSeconds = 240;
+const skyDay = new THREE.Color(0x9eb7c8);
+const skyTwilight = new THREE.Color(0xc77f63);
+const skyNight = new THREE.Color(0x07111f);
+const skyCurrent = new THREE.Color();
 
 function makeTrafficCar(color){
   const group = new THREE.Group();
@@ -157,9 +166,9 @@ function init(){
   renderer.toneMappingExposure = 1.12;
   root.appendChild(renderer.domElement);
 
-  const hemi = new THREE.HemisphereLight(0xdcecff,0x59604d,2.1); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffedcf,2.6); sun.position.set(-35,65,-20); sun.castShadow=true;
-  sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-55; sun.shadow.camera.right=55; sun.shadow.camera.top=55; sun.shadow.camera.bottom=-55; scene.add(sun);
+  hemiLight = new THREE.HemisphereLight(0xdcecff,0x59604d,2.1); scene.add(hemiLight);
+  sunLight = new THREE.DirectionalLight(0xffedcf,2.6); sunLight.position.set(-35,65,-20); sunLight.castShadow=true;
+  sunLight.shadow.mapSize.set(1024,1024); sunLight.shadow.camera.left=-55; sunLight.shadow.camera.right=55; sunLight.shadow.camera.top=55; sunLight.shadow.camera.bottom=-55; scene.add(sunLight);
 
   makeWorld(); car = makeCar(); scene.add(car); initTraffic();
   camera.position.set(0,5.5,10);
@@ -175,6 +184,7 @@ function box(parent,w,h,d,material,x=0,y=0,z=0){ const m=new THREE.Mesh(new THRE
 function makeWorld(){
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(900,900),mat(0x68765f)); ground.rotation.x=-Math.PI/2; ground.position.y=-.12; ground.receiveShadow=true; scene.add(ground);
   suspensionGrounds.push(ground);
+  const lineMat = mat(0xe9e5d6,.82,0);
   const roadMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,metalness:.02});
   const asphaltCanvas=document.createElement('canvas');
   asphaltCanvas.width=256;asphaltCanvas.height=256;
@@ -287,12 +297,19 @@ function makeCar(){
   box(group,.12,.16,3.15,carbon,-1.01,.43,0);
   box(group,.12,.16,3.15,carbon,1.01,.43,0);
   box(group,1.55,.09,.22,carbon,0,.42,2.08);
-  const headlampMat=new THREE.MeshStandardMaterial({color:0xe9f5ff,emissive:0x9dbbd1,emissiveIntensity:1.25,roughness:.2});
-  const tailLampMat=new THREE.MeshStandardMaterial({color:0xff3025,emissive:0x8e0904,emissiveIntensity:1.1,roughness:.25});
+  headlampMaterial=new THREE.MeshStandardMaterial({color:0xe9f5ff,emissive:0x9dbbd1,emissiveIntensity:1.25,roughness:.2});
+  tailLampMaterial=new THREE.MeshStandardMaterial({color:0xff3025,emissive:0x8e0904,emissiveIntensity:1.1,roughness:.25});
   for(const x of [-.72,.72]){
-    const head=box(group,.42,.16,.055,headlampMat,x,.79,-2.145);
+    const beam=new THREE.SpotLight(0xddeeff,0,82,Math.PI/7,.48,1.35);
+    beam.position.set(x,.82,-2.02);
+    beam.target.position.set(x,.35,-38);
+    beam.castShadow=false;
+    group.add(beam);group.add(beam.target);headlightSpots.push(beam);
+  }
+  for(const x of [-.72,.72]){
+    const head=box(group,.42,.16,.055,headlampMaterial,x,.79,-2.145);
     head.rotation.z=x<0?.08:-.08;
-    box(group,.48,.17,.06,tailLampMat,x,.79,2.145);
+    box(group,.48,.17,.06,tailLampMaterial,x,.79,2.145);
     // Small lower front air intakes add depth without expensive geometry.
     box(group,.24,.13,.045,grille,x*.72,.51,-2.19);
   }
@@ -318,6 +335,42 @@ function makeCar(){
   group.position.set(0,0,0); return group;
 }
 
+
+
+function smoothStep(edge0,edge1,value){
+  const t=THREE.MathUtils.clamp((value-edge0)/(edge1-edge0),0,1);
+  return t*t*(3-2*t);
+}
+
+function updateDayNight(dt){
+  dayUpdateAccumulator+=dt;
+  if(dayUpdateAccumulator<.1)return;
+  const step=dayUpdateAccumulator;
+  dayUpdateAccumulator=0;
+  dayPhase=(dayPhase+step/dayCycleSeconds)%1;
+  const angle=dayPhase*Math.PI*2;
+  const sunHeight=Math.sin(angle);
+  const daylight=smoothStep(-.16,.22,sunHeight);
+  const twilight=1-smoothStep(.08,.58,Math.abs(sunHeight));
+  const night=1-daylight;
+
+  skyCurrent.copy(skyNight).lerp(skyTwilight,twilight).lerp(skyDay,daylight);
+  scene.background.copy(skyCurrent);
+  scene.fog.color.copy(skyCurrent);
+  hemiLight.intensity=.28+daylight*1.72+twilight*.12;
+  hemiLight.color.set(0x7896c5).lerp(new THREE.Color(0xdcecff),daylight);
+  hemiLight.groundColor.set(0x18202d).lerp(new THREE.Color(0x59604d),daylight);
+  sunLight.position.set(Math.cos(angle)*70,Math.max(4,sunHeight*78),-24);
+  sunLight.intensity=.045+daylight*2.45+twilight*.16;
+  sunLight.color.set(0x7895d0).lerp(new THREE.Color(0xffedcf),daylight);
+  if(twilight>.05)sunLight.color.lerp(new THREE.Color(0xff9a68),twilight*.52);
+  renderer.toneMappingExposure=.72+daylight*.4;
+
+  const headlightPower=night*48;
+  for(const beam of headlightSpots)beam.intensity=headlightPower;
+  headlampMaterial.emissiveIntensity=1.15+night*1.35;
+  tailLampMaterial.emissiveIntensity=1.05+night*.65;
+}
 
 function updateSuspension(dt){
   let totalSpringForce=0;
@@ -396,6 +449,7 @@ function update(dt){
   state.z += worldVelocity.z*dt;
 
   updateTraffic(dt);
+  updateDayNight(dt);
 
   // Road boundary response: soft correction instead of an abrupt position teleport.
   const edge=7.1;
