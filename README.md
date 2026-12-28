@@ -41,3 +41,7 @@ More detailed tire friction and collision response, improved terrain geometry, t
 
 ## Note
 This is an early playable prototype, not a finished open-world racing game. Performance and visual quality depend on the device and browser.
+
+- Smart lightweight NPC traffic with varied speeds, safe following distance, braking, lane changes, indicators and brake lights
+- Basic player-to-traffic collision response
+- Landscape-first mobile layout with a portrait rotation screen and best-effort browser orientation lock
