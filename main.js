@@ -1,4 +1,31 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+// Load Three.js with CDN fallback so a blocked primary host cannot leave the loading screen spinning forever.
+const THREE = await (async () => {
+  const sources = [
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+    'https://unpkg.com/three@0.160.0/build/three.module.js',
+    'https://esm.sh/three@0.160.0'
+  ];
+  let lastError;
+  for (const source of sources) {
+    try {
+      return await Promise.race([
+        import(source),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Timed out loading ' + source)), 12000))
+      ]);
+    } catch (error) {
+      lastError = error;
+      console.warn('Three.js source failed:', source, error);
+    }
+  }
+  const loading = document.querySelector('#loading');
+  const errorBox = document.querySelector('#error');
+  if (loading) loading.classList.add('done');
+  if (errorBox) {
+    errorBox.textContent = '3D engine could not load. Check your connection and reload. (Tried 3 sources.)';
+    errorBox.classList.remove('hidden');
+  }
+  throw lastError || new Error('Unable to load Three.js');
+})();
 
 const root = document.querySelector('#scene');
 const loading = document.querySelector('#loading');
