@@ -160,3 +160,11 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Added a functional spoiler on/off toggle using a lightweight procedural rear wing.
 - Visual changes remain active while switching vehicle presets during the current session.
 - These cosmetic settings are session-only; persistent garage saves and deeper body-kit geometry are future work.
+
+
+## Procedural body-kit customization
+
+- Added three live body-kit presets: Street (factory look), Track Aero (front splitter, canards and rear diffuser), and Widebody (fender extensions, wider side aero and front lip).
+- Kit geometry is procedural and low-poly, built from lightweight meshes and switched on the existing vehicle root.
+- The selected kit is mirrored in the existing garage preview clone and remains active when switching vehicle presets during the session.
+- This is a visual prototype; the added aero parts do not yet change aerodynamic handling or collision dimensions.
