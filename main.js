@@ -31,19 +31,20 @@ function makeTrafficCar(color){
   box(group,1.82,.58,3.8,paint,0,.68,0);
   box(group,1.48,.62,1.72,glass,0,1.22,-.22);
   box(group,1.72,.1,.32,dark,0,.48,1.92);
+  const brakes=[], signals=[];
   for(const x of [-.91,.91]){
     for(const z of [-1.22,1.22]){
       const tire=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,12),dark);
       tire.rotation.z=Math.PI/2;tire.position.set(x,.36,z);group.add(tire);
     }
     const brake=new THREE.Mesh(new THREE.BoxGeometry(.32,.16,.045),new THREE.MeshStandardMaterial({color:0x5b0808,emissive:0x260000}));
-    brake.position.set(x*.72,.72,1.925);group.add(brake);
+    brake.position.set(x*.72,.72,1.925);group.add(brake);brakes.push(brake);
     const signal=new THREE.Mesh(new THREE.BoxGeometry(.18,.13,.05),new THREE.MeshStandardMaterial({color:0xff9a22,emissive:0x331600}));
-    signal.position.set(x*.78,.72,-1.925);group.add(signal);
+    signal.position.set(x*.78,.72,-1.925);group.add(signal);signals.push(signal);
   }
   group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   scene.add(group);
-  return {group,brakes:group.children.filter(o=>o.isMesh&&o.geometry.type==='BoxGeometry').slice(-4,-2),signals:group.children.filter(o=>o.isMesh&&o.geometry.type==='BoxGeometry').slice(-2),lane:0,speed:14,z:-60,changing:false,changeTimer:0,hitCooldown:0};
+  return {group,brakes,signals,lane:0,speed:14,z:-60,changing:false,changeTimer:0,hitCooldown:0};
 }
 
 function initTraffic(){
@@ -102,14 +103,14 @@ function updateTraffic(dt){
     }
     const desiredX=npc.changing?trafficLanes[npc.lane]:trafficLanes[npc.lane];
     npc.group.position.x=THREE.MathUtils.lerp(npc.group.position.x,desiredX,Math.min(1,dt*1.8));
+    const isBraking=targetSpeed<npc.speed-.5;
     npc.speed=THREE.MathUtils.lerp(npc.speed,targetSpeed,Math.min(1,dt*2.4));
     npc.z-=npc.speed*dt;
     npc.group.position.z=npc.z;
-    const braking=targetSpeed<npc.speed+.1;
     for(const light of npc.brakes){
       const material=light.material;
-      material.emissive.setHex(braking?0xff1600:0x260000);
-      material.color.setHex(braking?0xff3a24:0x5b0808);
+      material.emissive.setHex(isBraking?0xff1600:0x260000);
+      material.color.setHex(isBraking?0xff3a24:0x5b0808);
     }
     for(const light of npc.signals){
       const active=npc.changing && Math.sin(trafficClock*9)>0;
