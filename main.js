@@ -9,11 +9,13 @@ const pauseScreen = document.querySelector('#pause-screen');
 const qualityName = document.querySelector('#quality-name');
 
 let renderer, scene, camera, car, wheels = [], road;
-let cameraMode='chase', steeringWheel, speedNeedle, rpmNeedle, cockpitScreenMaterial;
+let cameraMode='chase', steeringWheel, speedNeedle, rpmNeedle, cockpitScreenMaterial, bodyPaintMaterial;
+let maxSpeed = 58;
+let carTune = { acceleration:19, grip:8.6 };
+let selectedSetup = 'street';
 let paused = false, quality = 2;
 const keys = { gas:false, brake:false, left:false, right:false, handbrake:false };
 const state = { speed:0, steer:0, heading:0, x:0, z:0, lateralSpeed:0, bodyRoll:0, bodyPitch:0, bodyY:0, verticalVelocity:0, previousSpeed:0 };
-const maxSpeed = 58;
 const clock = new THREE.Clock();
 const suspensionRaycaster = new THREE.Raycaster();
 const suspensionDown = new THREE.Vector3(0,-1,0);
@@ -393,6 +395,7 @@ function makeWorld(){
 function makeCar(){
   const group=new THREE.Group();
   const bodyMat=new THREE.MeshStandardMaterial({color:0xd83c2e,metalness:.72,roughness:.27});
+  bodyPaintMaterial=bodyMat;
   const dark=mat(0x111820,.35,.3), glass=new THREE.MeshStandardMaterial({color:0x182b39,metalness:.5,roughness:.18,transparent:true,opacity:.22,depthWrite:false});
   box(group,2.05,.62,4.25,bodyMat,0,.72,0);
   box(group,1.62,.68,1.95,glass,0,1.28,-.35);
@@ -708,7 +711,7 @@ function update(dt){
   }
 
   // Longitudinal vehicle dynamics: engine force, service braking and road resistance.
-  const engineAcceleration=accelerating?19:0;
+  const engineAcceleration=accelerating?carTune.acceleration:0;
   const wetBraking=THREE.MathUtils.lerp(1,.82,rainIntensity);
   const brakeAcceleration=braking?38*wetBraking:0;
   const aerodynamicDrag=.0048*state.speed*state.speed;
@@ -725,7 +728,7 @@ function update(dt){
   // Approximate tire grip and yaw response. At the grip limit the car starts to slide.
   const wheelbase=2.65;
   const wetGrip=THREE.MathUtils.lerp(1,.68,rainIntensity);
-  const grip=(keys.handbrake?3.1:8.6)*wetGrip;
+  const grip=(keys.handbrake?3.1:carTune.grip)*wetGrip;
   const requestedYaw=state.speed>0.1?(state.speed/wheelbase)*Math.tan(state.steer):0;
   const maxYaw=state.speed>1?(grip*9.81)/state.speed:requestedYaw;
   const yawRate=THREE.MathUtils.clamp(requestedYaw*(keys.handbrake?1.12:1),-maxYaw,maxYaw);
@@ -810,6 +813,38 @@ function onResize(){ if(!renderer)return; camera.aspect=innerWidth/innerHeight; 
 function setPause(value){ paused=value; pauseScreen.classList.toggle('hidden',!paused); document.querySelector('#pause-btn').textContent=paused?'▶':'Ⅱ'; }
 function resetCar(){ state.speed=0;state.steer=0;state.heading=0;state.x=0;state.z=0;state.lateralSpeed=0;state.bodyRoll=0;state.bodyPitch=0;state.bodyY=0;state.verticalVelocity=0;state.previousSpeed=0;for(const obstacle of collisionObjects)obstacle.hit=false;for(const w of wheels){w.length=w.restLength;w.previousLength=w.restLength;w.pivot.position.y=suspensionConfig.mountHeight-w.restLength;}car.position.set(0,0,0);car.rotation.set(0,0,0);setPause(false); }
 function toggleCamera(){cameraMode=cameraMode==='chase'?'cockpit':'chase';const button=document.querySelector('#view-btn');if(button){button.textContent=cameraMode==='chase'?'VIEW: CHASE':'VIEW: COCKPIT';button.setAttribute('aria-pressed',String(cameraMode==='cockpit'));}}
+const garageSetups = {
+  street: { label:'STREET', color:0xd83c2e, topSpeed:58, acceleration:19, grip:8.6, detail:'Balanced everyday setup' },
+  sport: { label:'SPORT', color:0x168bd0, topSpeed:62, acceleration:21, grip:9.1, detail:'Quicker acceleration and higher speed' },
+  track: { label:'TRACK', color:0xe6e8ed, topSpeed:55, acceleration:18, grip:10.2, detail:'Sharper cornering and control' }
+};
+function applyGarageSetup(name){
+  const setup=garageSetups[name];
+  if(!setup)return;
+  selectedSetup=name;
+  maxSpeed=setup.topSpeed;
+  carTune={acceleration:setup.acceleration,grip:setup.grip};
+  if(bodyPaintMaterial)bodyPaintMaterial.color.setHex(setup.color);
+  document.querySelectorAll('[data-preset]').forEach(button=>{
+    const active=button.dataset.preset===name;
+    button.classList.toggle('selected',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  const detail=document.querySelector('#garage-detail');
+  if(detail)detail.textContent=setup.detail;
+  const speed=document.querySelector('#garage-speed');
+  if(speed)speed.textContent=Math.round(setup.topSpeed*3.6)+' KM/H';
+}
+function openGarage(){
+  setPause(true);
+  document.querySelector('#garage-screen').classList.remove('hidden');
+  document.querySelector('#garage-btn').setAttribute('aria-expanded','true');
+}
+function closeGarage(){
+  document.querySelector('#garage-screen').classList.add('hidden');
+  document.querySelector('#garage-btn').setAttribute('aria-expanded','false');
+  setPause(false);
+}
 function setKey(code,down){ if(code==='KeyW'||code==='ArrowUp')keys.gas=down;if(code==='KeyS'||code==='ArrowDown'||code==='Space')keys.brake=down;if(code==='KeyA'||code==='ArrowLeft')keys.left=down;if(code==='KeyD'||code==='ArrowRight')keys.right=down;if(code==='ShiftLeft'||code==='ShiftRight')keys.handbrake=down; }
 addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault(); if(e.code==='Escape')setPause(!paused);if(e.code==='KeyV')toggleCamera();setKey(e.code,true); });
 addEventListener('keyup',e=>setKey(e.code,false));
@@ -817,6 +852,12 @@ document.querySelector('#pause-btn').addEventListener('click',()=>setPause(!paus
 document.querySelector('#resume-btn').addEventListener('click',()=>setPause(false));
 document.querySelector('#reset-btn').addEventListener('click',resetCar);
 document.querySelector('#view-btn').addEventListener('click',toggleCamera);
+document.querySelector('#garage-btn').addEventListener('click',openGarage);
+document.querySelector('#garage-close').addEventListener('click',closeGarage);
+document.querySelectorAll('[data-preset]').forEach(button=>{
+  button.addEventListener('click',()=>applyGarageSetup(button.dataset.preset));
+});
+applyGarageSetup('street');
 document.querySelector('#quality-btn').addEventListener('click',()=>{quality=(quality+1)%3;qualityName.textContent=['LOW','MEDIUM','HIGH'][quality];renderer.shadowMap.enabled=quality===2;onResize();});
 document.querySelectorAll('[data-control]').forEach(btn=>{
   const control=btn.dataset.control;
