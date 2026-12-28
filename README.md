@@ -140,3 +140,14 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Vehicle selection updates the preview model and retains the matching paint and body variant.
 - The preview renders only when the garage is opened or interacted with, rather than adding a permanent render loop to normal driving.
 - The preview uses a separate low-cost renderer and simplified lighting; performance should still be checked on target phones.
+
+
+## Vehicle performance tuning
+
+- Added three upgradeable systems in the garage: engine/turbo, performance tyres and sport brakes.
+- Each system has four states (Level 0 through Level 3) and can be cycled with its upgrade button; pressing at Level 3 resets that part to Level 0.
+- Engine levels increase the arcade acceleration and top-speed cap.
+- Tyre levels increase the handling grip limit.
+- Brake levels increase the service-braking force, with wet-weather braking still applied.
+- The garage displays live top-speed, grip and brake-force values after each change.
+- Tuning is session-only for now; no currency, save file or permanent progression system is implemented yet.
