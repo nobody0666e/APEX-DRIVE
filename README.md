@@ -131,3 +131,12 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Each vehicle has its own body proportions, cabin profile and exterior accents while sharing the existing cockpit, wheel rig and suspension system.
 - Garage selection now switches the visible 3D body and applies its corresponding paint and arcade handling profile.
 - These are original low-poly prototype meshes, not scanned or production-grade vehicle models.
+
+
+## Interactive 3D garage preview
+
+- Added a dedicated lightweight Three.js preview renderer that displays the currently selected vehicle in the garage.
+- Drag horizontally with a mouse or finger to rotate the vehicle and inspect its silhouette.
+- Vehicle selection updates the preview model and retains the matching paint and body variant.
+- The preview renders only when the garage is opened or interacted with, rather than adding a permanent render loop to normal driving.
+- The preview uses a separate low-cost renderer and simplified lighting; performance should still be checked on target phones.
