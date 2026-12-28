@@ -68,3 +68,17 @@
 .tune-stats b{color:#f4f6f8;margin-left:5px;font:700 12px 'Barlow Condensed'}
 @media(max-width:520px){.tuning-grid{grid-template-columns:1fr}.tune-part{padding:8px}.tuning-heading{margin-top:11px}}
 @media(max-height:500px){.garage-card{max-height:96vh;overflow-y:auto}.garage-preview{height:92px}.tuning-heading{margin:8px 0 5px}.tune-part{padding:6px}.tune-icon{height:23px}.tune-stats{margin-top:5px;padding:5px}}
+
+
+/* Live visual customization */
+.visual-heading{display:flex;justify-content:space-between;align-items:center;margin:13px 0 7px}
+.visual-heading>span:last-child{font-size:8px;letter-spacing:1px;color:#778594}
+.visual-row{display:flex;align-items:center;gap:12px;min-height:34px;padding:5px 0;border-top:1px solid #ffffff0d}
+.visual-label{width:90px;flex:0 0 90px;font-size:8px;font-weight:700;letter-spacing:1px;color:#9eabb8}
+.swatch-row{display:flex;align-items:center;gap:8px;flex:1}
+.paint-swatch,.rim-swatch{width:24px;height:24px;border:2px solid #ffffff30;border-radius:50%;background:var(--swatch);cursor:pointer;padding:0}
+.rim-swatch{width:22px;height:22px}
+.paint-swatch.selected,.rim-swatch.selected{outline:2px solid #ff9b80;outline-offset:2px}
+.spoiler-toggle{border:1px solid var(--line);background:#ffffff08;color:#f4f6f8;padding:7px 9px;font-size:8px;font-weight:700;letter-spacing:.7px;white-space:nowrap;cursor:pointer}
+.spoiler-toggle[aria-pressed=true]{border-color:#ff8a6c;color:#ffad98}
+@media(max-height:500px){.visual-heading{margin:7px 0 3px}.visual-row{min-height:28px;padding:3px 0}.paint-swatch{width:20px;height:20px}.rim-swatch{width:18px;height:18px}}
