@@ -56,3 +56,13 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 
 - Procedural asphalt grain texture generated locally at startup, with repeating UVs and a high-roughness road material
 - Three dashed lane-divider lines combined into one lightweight geometry to reduce draw calls on mobile
+
+
+## Day and night cycle
+
+- A continuous four-minute simulated day/night loop with sunrise, sunset and night lighting
+- Sky background and distance fog smoothly transition through daylight, twilight and darkness
+- Hemisphere and directional lighting adjust over time, with reduced night exposure
+- Vehicle spot headlights fade on at night and the headlamp and tail-lamp materials brighten
+- Lighting updates are throttled to ten updates per second to keep the mobile render loop lighter
+- Fixed the missing road line material declaration that could stop world construction
