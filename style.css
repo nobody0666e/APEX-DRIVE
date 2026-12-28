@@ -82,3 +82,10 @@
 .spoiler-toggle{border:1px solid var(--line);background:#ffffff08;color:#f4f6f8;padding:7px 9px;font-size:8px;font-weight:700;letter-spacing:.7px;white-space:nowrap;cursor:pointer}
 .spoiler-toggle[aria-pressed=true]{border-color:#ff8a6c;color:#ffad98}
 @media(max-height:500px){.visual-heading{margin:7px 0 3px}.visual-row{min-height:28px;padding:3px 0}.paint-swatch{width:20px;height:20px}.rim-swatch{width:18px;height:18px}}
+
+
+/* Procedural body-kit selector */
+.kit-options{display:flex;gap:6px;flex:1;min-width:0}
+.kit-option{flex:1;min-width:0;padding:7px 5px;border:1px solid var(--line);background:#ffffff08;color:#aab4bf;font-size:8px;font-weight:700;letter-spacing:.55px;cursor:pointer}
+.kit-option.selected{border-color:var(--accent);background:#ff5b3518;color:#ffad98}
+@media(max-height:500px){.kit-option{padding:5px 3px;font-size:7px}}
