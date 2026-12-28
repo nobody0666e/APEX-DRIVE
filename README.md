@@ -114,3 +114,12 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Added a cockpit camera mode alongside the existing chase camera.
 - Switch camera modes with the VIEW button or the V key; the mobile interface keeps the control in the top bar.
 - Cockpit geometry uses simple procedural meshes and is an early visual prototype, not a detailed vehicle interior.
+
+
+## Garage and driving setups
+
+- Added an in-game GARAGE overlay that pauses driving while selecting a setup.
+- Added three vehicle tuning presets: Street, Sport and Track.
+- Each preset changes the body paint, top-speed limit, acceleration and approximate grip.
+- Garage controls are responsive and remain usable in the landscape mobile layout.
+- The presets currently tune the same APEX GT prototype chassis; distinct vehicle body meshes and persistent save data are not included yet.
