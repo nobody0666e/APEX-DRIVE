@@ -123,3 +123,11 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Each preset changes the body paint, top-speed limit, acceleration and approximate grip.
 - Garage controls are responsive and remain usable in the landscape mobile layout.
 - The presets currently tune the same APEX GT prototype chassis; distinct vehicle body meshes and persistent save data are not included yet.
+
+
+## Vehicle selection update
+
+- Replaced the single painted body with three selectable procedural body silhouettes: APEX GT coupe, VORTEX RS sports coupe and TITAN XR performance SUV.
+- Each vehicle has its own body proportions, cabin profile and exterior accents while sharing the existing cockpit, wheel rig and suspension system.
+- Garage selection now switches the visible 3D body and applies its corresponding paint and arcade handling profile.
+- These are original low-poly prototype meshes, not scanned or production-grade vehicle models.
