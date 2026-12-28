@@ -29,7 +29,7 @@ python -m http.server 8000
 Then open http://localhost:8000.
 
 ## Browser playtest deployment
-The project is connected to Cloudflare Pages for automatic deployment from the `main` branch. The browser build URL is https://apex-drive-38x.pages.dev. Each successful push should trigger a new deployment. If the first deployment has not appeared yet, check the Cloudflare Pages project dashboard and its Git integration status.
+A Cloudflare Pages project has been created and the first browser build has been uploaded directly. The stable project URL is https://apex-drive-38x.pages.dev. The current snapshot is live, but automatic Git-triggered deployments have not yet been verified; after code changes, publish a fresh Pages deployment until the Git integration is confirmed.
 
 A GitHub Actions Pages workflow is also included as an optional alternative, but the Cloudflare Pages project is the primary browser preview target.
 
@@ -186,3 +186,6 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Use a modern browser with WebGL enabled; serve over HTTPS or localhost because the game loads Three.js as an ES module.
 - Desktop controls: WASD or arrow keys to drive, Space to brake, Shift to drift, V to switch camera and Escape to pause.
 - Touch controls are included for phones and tablets. The game is landscape-first; rotate a phone to landscape before testing.
+
+
+For a focused browser and mobile test checklist, see `PLAYTEST.md`.
