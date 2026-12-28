@@ -6,6 +6,7 @@ A 3D open-world racing prototype built with Three.js.
 - Third-person 3D driving scene with a procedural sports car
 - Improved arcade vehicle dynamics with engine force, braking, aerodynamic drag and rolling resistance
 - Approximate tire grip, lateral inertia, steering response, body roll and controlled sliding
+- Handbrake drift mode with reduced rear grip and stronger lateral slip (Shift / mobile DRIFT button)
 - Four-wheel raycast suspension with spring-damper response and independent wheel travel
 
 - Raised road strips at regular intervals to visibly test suspension travel and chassis response
