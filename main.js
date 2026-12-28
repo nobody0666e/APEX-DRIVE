@@ -998,8 +998,16 @@ function renderVisualStats(){
   if(rearSlider)rearSlider.value=String(visualTune.rearHeight);
   if(frontValue)frontValue.textContent=(visualTune.frontHeight>0?'+':'')+visualTune.frontHeight+' MM';
   if(rearValue)rearValue.textContent=(visualTune.rearHeight>0?'+':'')+visualTune.rearHeight+' MM';
+  const springSlider=document.querySelector('#spring-rate');
+  const damperSlider=document.querySelector('#damper-rate');
+  const springValue=document.querySelector('#spring-rate-value');
+  const damperValue=document.querySelector('#damper-rate-value');
+  if(springSlider)springSlider.value=String(suspensionConfig.springRate);
+  if(damperSlider)damperSlider.value=String(suspensionConfig.damping);
+  if(springValue)springValue.textContent=Math.round(suspensionConfig.springRate)+' N/M';
+  if(damperValue)damperValue.textContent=suspensionConfig.damping.toFixed(1);
   const resetHeight=document.querySelector('#reset-height');
-  if(resetHeight)resetHeight.disabled=visualTune.frontHeight===0&&visualTune.rearHeight===0;
+  if(resetHeight)resetHeight.disabled=visualTune.frontHeight===0&&visualTune.rearHeight===0&&suspensionConfig.springRate===54&&suspensionConfig.damping===8.5;
   const spoilerButton=document.querySelector('#spoiler-toggle');
   if(spoilerButton){
     spoilerButton.textContent=visualTune.spoiler?'SPOILER: ON':'SPOILER: OFF';
@@ -1014,7 +1022,17 @@ function setRideHeight(axle,value){
   visualTune[axle+'Height']=THREE.MathUtils.clamp(Math.round(Number(value)/5)*5,-80,80);
   applyVisualSetup();
 }
-function resetRideHeight(){visualTune.frontHeight=0;visualTune.rearHeight=0;applyVisualSetup();}
+function setSuspensionTune(key,value){
+  if(key==='springRate')suspensionConfig.springRate=THREE.MathUtils.clamp(Math.round(Number(value)/5)*5,30,90);
+  else if(key==='damping')suspensionConfig.damping=THREE.MathUtils.clamp(Math.round(Number(value)*2)/2,4,16);
+  else return;
+  renderVisualStats();
+}
+function resetRideHeight(){
+  visualTune.frontHeight=0;visualTune.rearHeight=0;
+  suspensionConfig.springRate=54;suspensionConfig.damping=8.5;
+  applyVisualSetup();
+}
 function toggleSpoiler(){visualTune.spoiler=!visualTune.spoiler;applyVisualSetup();}
 
 function renderTuneStats(){
@@ -1158,6 +1176,8 @@ document.querySelector('#spoiler-toggle').addEventListener('click',toggleSpoiler
 document.querySelector('#front-height').addEventListener('input',event=>setRideHeight('front',event.target.value));
 document.querySelector('#rear-height').addEventListener('input',event=>setRideHeight('rear',event.target.value));
 document.querySelector('#reset-height').addEventListener('click',resetRideHeight);
+document.querySelector('#spring-rate').addEventListener('input',event=>setSuspensionTune('springRate',event.target.value));
+document.querySelector('#damper-rate').addEventListener('input',event=>setSuspensionTune('damping',event.target.value));
 applyGarageSetup('street');
 initGaragePreview();
 document.querySelector('#quality-btn').addEventListener('click',()=>{quality=(quality+1)%3;qualityName.textContent=['LOW','MEDIUM','HIGH'][quality];renderer.shadowMap.enabled=quality===2;onResize();});
