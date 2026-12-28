@@ -77,3 +77,10 @@ This is an early playable prototype, not a finished open-world racing game. Perf
 - Distance fog thickens during rain to reduce visibility and add atmosphere
 - Weather simulation updates at up to 20 times per second rather than every render frame
 - Rain visuals are intentionally lightweight; this prototype does not yet implement physical tire aquaplaning, wiper animation, or true planar reflections
+
+\n## Wet-road handling update
+\n- Rain intensity now reduces the approximate tire-grip limit, making steering and cornering less stable on wet asphalt.
+\n- Braking force is slightly reduced as rain builds, so stopping distances become longer in wet conditions.
+\n- Lightweight wheel-spray particles appear behind the car during rainy driving, using one point-cloud draw call.
+\n- The handling changes are arcade-style approximations, not a validated tire or fluid simulation.
+\n
