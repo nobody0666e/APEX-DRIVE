@@ -19,6 +19,122 @@ const suspensionDown = new THREE.Vector3(0,-1,0);
 const suspensionOrigin = new THREE.Vector3();
 const suspensionGrounds = [];
 const collisionObjects = [];
+const trafficCars = [];
+const trafficLanes = [-4.8, 0, 4.8];
+let trafficClock = 0;
+
+function makeTrafficCar(color){
+  const group = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.34});
+  const glass = mat(0x172b38,.2,.35);
+  const dark = mat(0x101419,.45,.2);
+  box(group,1.82,.58,3.8,paint,0,.68,0);
+  box(group,1.48,.62,1.72,glass,0,1.22,-.22);
+  box(group,1.72,.1,.32,dark,0,.48,1.92);
+  for(const x of [-.91,.91]){
+    for(const z of [-1.22,1.22]){
+      const tire=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,12),dark);
+      tire.rotation.z=Math.PI/2;tire.position.set(x,.36,z);group.add(tire);
+    }
+    const brake=new THREE.Mesh(new THREE.BoxGeometry(.32,.16,.045),new THREE.MeshStandardMaterial({color:0x5b0808,emissive:0x260000}));
+    brake.position.set(x*.72,.72,1.925);group.add(brake);
+    const signal=new THREE.Mesh(new THREE.BoxGeometry(.18,.13,.05),new THREE.MeshStandardMaterial({color:0xff9a22,emissive:0x331600}));
+    signal.position.set(x*.78,.72,-1.925);group.add(signal);
+  }
+  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  scene.add(group);
+  return {group,brakes:group.children.filter(o=>o.isMesh&&o.geometry.type==='BoxGeometry').slice(-4,-2),signals:group.children.filter(o=>o.isMesh&&o.geometry.type==='BoxGeometry').slice(-2),lane:0,speed:14,z:-60,changing:false,changeTimer:0,hitCooldown:0};
+}
+
+function initTraffic(){
+  const colors=[0x2879a8,0xe5e5e5,0x353b46,0xd5a33d,0x4c8b62,0x8e4242,0x777b83];
+  for(let i=0;i<6;i++){
+    const npc=makeTrafficCar(colors[i%colors.length]);
+    npc.lane=i%trafficLanes.length;
+    npc.speed=12+Math.random()*11;
+    npc.z=-48-i*31;
+    npc.group.position.set(trafficLanes[npc.lane],0,npc.z);
+    trafficCars.push(npc);
+  }
+}
+
+function updateTraffic(dt){
+  trafficClock+=dt;
+  for(const npc of trafficCars){
+    npc.hitCooldown=Math.max(0,npc.hitCooldown-dt);
+    let targetSpeed=npc.speed;
+    let blocked=false;
+    for(const other of trafficCars){
+      if(other===npc)continue;
+      const dz=other.z-npc.z;
+      if(Math.abs(other.group.position.x-npc.group.position.x)<2.8 && dz<0 && dz>-18){
+        targetSpeed=Math.min(targetSpeed,Math.max(5,other.speed-2));
+        blocked=true;
+      }
+    }
+    for(const obstacle of collisionObjects){
+      const dz=obstacle.z-npc.z;
+      if(Math.abs(obstacle.x-npc.group.position.x)<2.2 && dz<0 && dz>-15){
+        targetSpeed=Math.min(targetSpeed,5);
+        blocked=true;
+      }
+    }
+    const playerDz=state.z-npc.z;
+    if(Math.abs(state.x-npc.group.position.x)<2.4 && playerDz<0 && playerDz>-13){
+      targetSpeed=Math.min(targetSpeed,Math.max(4,state.speed-3));
+      blocked=true;
+    }
+    if(blocked && !npc.changing && npc.changeTimer<=0){
+      const candidates=trafficLanes.map((x,index)=>({x,index})).filter(lane=>{
+        if(lane.index===npc.lane)return false;
+        return !trafficCars.some(other=>other!==npc&&Math.abs(other.group.position.x-lane.x)<2.4&&Math.abs(other.z-npc.z)<17)
+          && !collisionObjects.some(o=>Math.abs(o.x-lane.x)<2&&Math.abs(o.z-npc.z)<16)
+          && !(Math.abs(state.x-lane.x)<2.2&&Math.abs(state.z-npc.z)<12);
+      });
+      if(candidates.length){
+        const next=candidates.sort((a,b)=>Math.abs(a.x-npc.group.position.x)-Math.abs(b.x-npc.group.position.x))[0];
+        npc.lane=next.index;npc.changing=true;npc.changeTimer=2.2;
+      }
+    }
+    if(npc.changeTimer>0){
+      npc.changeTimer-=dt;
+      if(npc.changeTimer<=0)npc.changing=false;
+    }
+    const desiredX=npc.changing?trafficLanes[npc.lane]:trafficLanes[npc.lane];
+    npc.group.position.x=THREE.MathUtils.lerp(npc.group.position.x,desiredX,Math.min(1,dt*1.8));
+    npc.speed=THREE.MathUtils.lerp(npc.speed,targetSpeed,Math.min(1,dt*2.4));
+    npc.z-=npc.speed*dt;
+    npc.group.position.z=npc.z;
+    const braking=targetSpeed<npc.speed+.1;
+    for(const light of npc.brakes){
+      const material=light.material;
+      material.emissive.setHex(braking?0xff1600:0x260000);
+      material.color.setHex(braking?0xff3a24:0x5b0808);
+    }
+    for(const light of npc.signals){
+      const active=npc.changing && Math.sin(trafficClock*9)>0;
+      light.material.emissive.setHex(active?0xff8a00:0x331600);
+      light.material.color.setHex(active?0xffb02e:0xff9a22);
+    }
+
+    const dx=state.x-npc.group.position.x;
+    const dz=state.z-npc.z;
+    if(npc.hitCooldown<=0 && Math.abs(dx)<2.15 && Math.abs(dz)<3.7 && state.speed>2){
+      npc.hitCooldown=1.5;
+      state.speed*=.32;
+      state.lateralSpeed+=Math.sign(dx||1)*3.2;
+      state.steer*=.25;
+    }
+    if(npc.z>state.z+38){
+      npc.z=state.z-(125+Math.random()*105);
+      npc.lane=Math.floor(Math.random()*trafficLanes.length);
+      npc.speed=12+Math.random()*11;
+      npc.changing=false;npc.changeTimer=0;
+      npc.group.position.set(trafficLanes[npc.lane],0,npc.z);
+    }
+  }
+}
+
 const suspensionConfig = { mountHeight:.82, tireRadius:.43, springRate:54, damping:8.5, minLength:.22, maxLength:.52, mass:1 };
 
 
@@ -43,9 +159,9 @@ function init(){
   const sun = new THREE.DirectionalLight(0xffedcf,2.6); sun.position.set(-35,65,-20); sun.castShadow=true;
   sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-55; sun.shadow.camera.right=55; sun.shadow.camera.top=55; sun.shadow.camera.bottom=-55; scene.add(sun);
 
-  makeWorld(); car = makeCar(); scene.add(car);
+  makeWorld(); car = makeCar(); scene.add(car); initTraffic();
   camera.position.set(0,5.5,10);
-  addEventListener('resize', onResize);
+  addEventListener('resize', onResize);\n  requestLandscapeLock();
   loading.classList.add('done');
   setTimeout(()=>loading.remove(),650);
 }
@@ -206,7 +322,7 @@ function update(dt){
   state.x += worldVelocity.x*dt;
   state.z += worldVelocity.z*dt;
 
-  // Road boundary response: soft correction instead of an abrupt position teleport.
+  updateTraffic(dt);\n\n  // Road boundary response: soft correction instead of an abrupt position teleport.
   const edge=7.1;
   if(state.x>edge){state.x=edge;state.lateralSpeed*=.35;state.speed*=.985;}
   if(state.x< -edge){state.x=-edge;state.lateralSpeed*=.35;state.speed*=.985;}
@@ -247,6 +363,10 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.04);
   if(!paused){ update(dt); renderer.render(scene,camera); }
+}
+function requestLandscapeLock(){
+  const lock=()=>{ if(screen.orientation && screen.orientation.lock){ screen.orientation.lock('landscape').catch(()=>{}); } };
+  document.addEventListener('pointerdown',lock,{once:true});
 }
 function onResize(){ if(!renderer)return; camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,quality===0?1:quality===1?1.25:1.6)); }
 function setPause(value){ paused=value; pauseScreen.classList.toggle('hidden',!paused); document.querySelector('#pause-btn').textContent=paused?'▶':'Ⅱ'; }
