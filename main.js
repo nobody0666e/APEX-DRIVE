@@ -9,6 +9,8 @@ const pauseScreen = document.querySelector('#pause-screen');
 const qualityName = document.querySelector('#quality-name');
 
 let renderer, scene, camera, car, wheels = [], road;
+let garagePreviewRenderer, garagePreviewScene, garagePreviewCamera, garagePreviewCar;
+let garagePreviewAngle = -0.55;
 let cameraMode='chase', steeringWheel, speedNeedle, rpmNeedle, cockpitScreenMaterial, bodyPaintMaterial;
 let maxSpeed = 58;
 let carTune = { acceleration:19, grip:8.6 };
@@ -880,10 +882,86 @@ function applyGarageSetup(name){
   if(detail)detail.textContent=setup.detail;
   const speed=document.querySelector('#garage-speed');
   if(speed)speed.textContent=Math.round(setup.topSpeed*3.6)+' KM/H';
+  renderGaragePreview();
 }
+
+function initGaragePreview(){
+  const stage=document.querySelector('#garage-preview-stage');
+  if(!stage || !car || garagePreviewRenderer)return;
+  garagePreviewScene=new THREE.Scene();
+  garagePreviewScene.background=new THREE.Color(0x151f2a);
+  garagePreviewScene.fog=new THREE.Fog(0x151f2a,15,32);
+  garagePreviewCamera=new THREE.PerspectiveCamera(34,1,.1,80);
+  garagePreviewCamera.position.set(6.6,3.2,7.2);
+  garagePreviewCamera.lookAt(0,.8,0);
+  garagePreviewScene.add(new THREE.HemisphereLight(0xdcecff,0x27313b,2.4));
+  const keyLight=new THREE.DirectionalLight(0xffffff,3.1);
+  keyLight.position.set(-4,8,6);
+  garagePreviewScene.add(keyLight);
+  const rimLight=new THREE.DirectionalLight(0x69bfff,2.2);
+  rimLight.position.set(5,4,-5);
+  garagePreviewScene.add(rimLight);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(5.5,48),new THREE.MeshStandardMaterial({color:0x202c38,roughness:.82,metalness:.18}));
+  floor.rotation.x=-Math.PI/2;
+  floor.position.y=-.035;
+  garagePreviewScene.add(floor);
+  garagePreviewCar=car.clone(true);
+  garagePreviewCar.position.set(0,0,0);
+  garagePreviewCar.rotation.set(0,garagePreviewAngle,0);
+  garagePreviewCar.scale.setScalar(.94);
+  garagePreviewScene.add(garagePreviewCar);
+  garagePreviewRenderer=new THREE.WebGLRenderer({alpha:false,antialias:false,powerPreference:'low-power'});
+  garagePreviewRenderer.setPixelRatio(1);
+  garagePreviewRenderer.setSize(Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight));
+  garagePreviewRenderer.shadowMap.enabled=false;
+  garagePreviewRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+  garagePreviewRenderer.toneMappingExposure=1.15;
+  stage.appendChild(garagePreviewRenderer.domElement);
+  const canvas=garagePreviewRenderer.domElement;
+  canvas.setAttribute('aria-label','Drag to rotate the selected vehicle');
+  canvas.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    canvas.dataset.dragX=String(e.clientX);
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!canvas.hasPointerCapture(e.pointerId))return;
+    const previous=Number(canvas.dataset.dragX||e.clientX);
+    garagePreviewAngle+=(e.clientX-previous)*.012;
+    canvas.dataset.dragX=String(e.clientX);
+    if(garagePreviewCar)garagePreviewCar.rotation.y=garagePreviewAngle;
+    renderGaragePreview();
+  });
+  canvas.addEventListener('pointerup',e=>{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);});
+  canvas.addEventListener('pointercancel',()=>{canvas.dataset.dragX='';});
+  addEventListener('resize',resizeGaragePreview);
+  renderGaragePreview();
+}
+function resizeGaragePreview(){
+  if(!garagePreviewRenderer)return;
+  const stage=document.querySelector('#garage-preview-stage');
+  const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+  garagePreviewCamera.aspect=w/h;
+  garagePreviewCamera.updateProjectionMatrix();
+  garagePreviewRenderer.setSize(w,h,false);
+  renderGaragePreview();
+}
+function renderGaragePreview(){
+  if(!garagePreviewRenderer || !garagePreviewScene)return;
+  if(garagePreviewCar){
+    garagePreviewCar.rotation.y=garagePreviewAngle;
+    Object.entries(vehicleVariants).forEach(([key,variant])=>{
+      const previewVariant=garagePreviewCar.getObjectByName(variant.name);
+      if(previewVariant)previewVariant.visible=variant.visible;
+    });
+  }
+  garagePreviewRenderer.render(garagePreviewScene,garagePreviewCamera);
+}
+
 function openGarage(){
   setPause(true);
   document.querySelector('#garage-screen').classList.remove('hidden');
+  renderGaragePreview();
   document.querySelector('#garage-btn').setAttribute('aria-expanded','true');
 }
 function closeGarage(){
@@ -904,6 +982,7 @@ document.querySelectorAll('[data-preset]').forEach(button=>{
   button.addEventListener('click',()=>applyGarageSetup(button.dataset.preset));
 });
 applyGarageSetup('street');
+initGaragePreview();
 document.querySelector('#quality-btn').addEventListener('click',()=>{quality=(quality+1)%3;qualityName.textContent=['LOW','MEDIUM','HIGH'][quality];renderer.shadowMap.enabled=quality===2;onResize();});
 document.querySelectorAll('[data-control]').forEach(btn=>{
   const control=btn.dataset.control;
