@@ -11,7 +11,7 @@ const qualityName = document.querySelector('#quality-name');
 let renderer, scene, camera, car, wheels = [], road;
 let paused = false, quality = 2;
 const keys = { gas:false, brake:false, left:false, right:false };
-const state = { speed:0, steer:0, heading:0, x:0, z:0 };
+const state = { speed:0, steer:0, heading:0, x:0, z:0, lateralSpeed:0, bodyRoll:0 };
 const maxSpeed = 58;
 const clock = new THREE.Clock();
 
@@ -101,31 +101,69 @@ function makeCar(){
 
 function update(dt){
   const accelerating=keys.gas, braking=keys.brake;
-  if(accelerating) state.speed += 27*dt;
-  else state.speed -= 7.5*dt;
-  if(braking) state.speed -= 48*dt;
+  const speedBefore=state.speed;
+
+  // Longitudinal vehicle dynamics: engine force, service braking and road resistance.
+  const engineAcceleration=accelerating?19:0;
+  const brakeAcceleration=braking?38:0;
+  const aerodynamicDrag=.0048*state.speed*state.speed;
+  const rollingResistance=state.speed>0.15?1.05:0;
+  state.speed += (engineAcceleration-brakeAcceleration-aerodynamicDrag-rollingResistance)*dt;
   state.speed=THREE.MathUtils.clamp(state.speed,0,maxSpeed);
+
+  // Steering becomes more responsive at low speed and more stable at high speed.
   const direction=(keys.left?1:0)-(keys.right?1:0);
-  const steerTarget=direction*(.28+state.speed/maxSpeed*.5);
-  state.steer=THREE.MathUtils.lerp(state.steer,steerTarget,Math.min(1,dt*5));
-  state.heading += state.steer*(state.speed/maxSpeed)*dt*1.7;
-  state.x += Math.sin(state.heading)*state.speed*dt*.72;
-  state.z -= Math.cos(state.heading)*state.speed*dt;
-  // Keep the car on the playable road for this first arcade prototype.
-  state.x=THREE.MathUtils.clamp(state.x,-7.1,7.1);
-  car.position.set(state.x,0, state.z);
-  car.rotation.y=state.heading;
-  for(const w of wheels){ if(w.front) w.pivot.rotation.y=-state.steer*.55; w.pivot.children[0].rotation.x-=state.speed*dt*.11; w.pivot.children[1].rotation.x-=state.speed*dt*.11; }
+  const speedRatio=state.speed/maxSpeed;
+  const steerTarget=direction*(.12+speedRatio*.48);
+  state.steer=THREE.MathUtils.lerp(state.steer,steerTarget,Math.min(1,dt*4.8));
+
+  // Approximate tire grip and yaw response. At the grip limit the car starts to slide.
+  const wheelbase=2.65;
+  const grip=8.6;
+  const requestedYaw=state.speed>0.1?(state.speed/wheelbase)*Math.tan(state.steer):0;
+  const maxYaw=state.speed>1?(grip*9.81)/state.speed:requestedYaw;
+  const yawRate=THREE.MathUtils.clamp(requestedYaw,-maxYaw,maxYaw);
+  state.heading += yawRate*dt;
+
+  // Lateral inertia gives cornering a little weight and allows controlled arcade drifting.
+  state.lateralSpeed += (-yawRate*state.speed-state.lateralSpeed*4.2)*dt;
+  state.lateralSpeed=THREE.MathUtils.clamp(state.lateralSpeed,-state.speed*.42,state.speed*.42);
+
   const forward=new THREE.Vector3(Math.sin(state.heading),0,-Math.cos(state.heading));
-  const target=car.position.clone().add(new THREE.Vector3(0,2.5,0)).addScaledVector(forward,-8.5);
-  camera.position.lerp(target,1-Math.pow(.001,dt));
-  const look=car.position.clone().addScaledVector(forward,5).add(new THREE.Vector3(0,1.4,0));
+  const right=new THREE.Vector3(Math.cos(state.heading),0,Math.sin(state.heading));
+  const worldVelocity=forward.multiplyScalar(state.speed).addScaledVector(right,state.lateralSpeed);
+  state.x += worldVelocity.x*dt;
+  state.z += worldVelocity.z*dt;
+
+  // Road boundary response: soft correction instead of an abrupt position teleport.
+  const edge=7.1;
+  if(state.x>edge){state.x=edge;state.lateralSpeed*=.35;state.speed*=.985;}
+  if(state.x< -edge){state.x=-edge;state.lateralSpeed*=.35;state.speed*=.985;}
+
+  car.position.set(state.x,0,state.z);
+  car.rotation.y=state.heading;
+  const lateralRatio=Math.min(1,Math.abs(state.lateralSpeed)/Math.max(state.speed,1));
+  const targetRoll=-state.steer*.13-lateralRatio*.08*Math.sign(state.lateralSpeed);
+  state.bodyRoll=THREE.MathUtils.lerp(state.bodyRoll,targetRoll,Math.min(1,dt*5));
+  car.rotation.z=state.bodyRoll;
+
+  for(const w of wheels){
+    if(w.front) w.pivot.rotation.y=-state.steer*.55;
+    w.pivot.children[0].rotation.x-=state.speed*dt*.11;
+    w.pivot.children[1].rotation.x-=state.speed*dt*.11;
+  }
+
+  const cameraTarget=car.position.clone().add(new THREE.Vector3(0,2.5,0)).addScaledVector(
+    new THREE.Vector3(Math.sin(state.heading),0,-Math.cos(state.heading)),-8.5
+  );
+  camera.position.lerp(cameraTarget,1-Math.pow(.001,dt));
+  const look=car.position.clone().addScaledVector(new THREE.Vector3(Math.sin(state.heading),0,-Math.cos(state.heading)),5).add(new THREE.Vector3(0,1.4,0));
   camera.lookAt(look);
+
   const kmh=Math.round(state.speed*3.6);
   speedText.textContent=String(kmh).padStart(3,'0');
   speedFill.style.width=(kmh/Math.round(maxSpeed*3.6)*100)+'%';
 }
-
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.04);
@@ -133,7 +171,7 @@ function animate(){
 }
 function onResize(){ if(!renderer)return; camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,quality===0?1:quality===1?1.25:1.6)); }
 function setPause(value){ paused=value; pauseScreen.classList.toggle('hidden',!paused); document.querySelector('#pause-btn').textContent=paused?'▶':'Ⅱ'; }
-function resetCar(){ state.speed=0;state.steer=0;state.heading=0;state.x=0;state.z=0;car.position.set(0,0,0);car.rotation.set(0,0,0);setPause(false); }
+function resetCar(){ state.speed=0;state.steer=0;state.heading=0;state.x=0;state.z=0;state.lateralSpeed=0;state.bodyRoll=0;car.position.set(0,0,0);car.rotation.set(0,0,0);setPause(false); }
 function setKey(code,down){ if(code==='KeyW'||code==='ArrowUp')keys.gas=down;if(code==='KeyS'||code==='ArrowDown'||code==='Space')keys.brake=down;if(code==='KeyA'||code==='ArrowLeft')keys.left=down;if(code==='KeyD'||code==='ArrowRight')keys.right=down; }
 addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault(); if(e.code==='Escape')setPause(!paused);setKey(e.code,true); });
 addEventListener('keyup',e=>setKey(e.code,false));
