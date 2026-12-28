@@ -18,6 +18,7 @@ const suspensionRaycaster = new THREE.Raycaster();
 const suspensionDown = new THREE.Vector3(0,-1,0);
 const suspensionOrigin = new THREE.Vector3();
 const suspensionGrounds = [];
+const collisionObjects = [];
 const suspensionConfig = { mountHeight:.82, tireRadius:.43, springRate:54, damping:8.5, minLength:.22, maxLength:.52, mass:1 };
 
 
@@ -53,15 +54,38 @@ function mat(color, roughness=.8, metalness=0){ return new THREE.MeshStandardMat
 function box(parent,w,h,d,material,x=0,y=0,z=0){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m; }
 
 function makeWorld(){
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900,900),mat(0x68765f)); ground.rotation.x=-Math.PI/2; ground.position.y=-.12; ground.receiveShadow=true; scene.add(ground);\n  suspensionGrounds.push(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900,900),mat(0x68765f)); ground.rotation.x=-Math.PI/2; ground.position.y=-.12; ground.receiveShadow=true; scene.add(ground);
+  suspensionGrounds.push(ground);
   const roadMat = mat(0x252a30,.96), lineMat = new THREE.MeshBasicMaterial({color:0xe9e5d6});
   road = new THREE.Group(); scene.add(road);
   box(road,18,.12,900,roadMat,0,-.02,0);
+  // Low-profile raised strips provide repeatable suspension test surfaces.
+  const bumpMat = mat(0x34383b,.94);
+  for (const z of [-32,-78,-124,-170,-216,-262,-308,-354,-400]) {
+    const bump = box(road,17.8,.22,1.15,bumpMat,0,.13,z);
+    bump.receiveShadow = true;
+    suspensionGrounds.push(bump);
+  }
   for(let z=-440;z<450;z+=12) box(road,.18,.025,5,lineMat,0,.06,z);
   for(const x of [-8.7,8.7]) box(road,.22,.05,900,mat(0xd5d0bd),x,.07,0);
   const shoulderMat=mat(0x8c927d);
   for(const x of [-11,11]) box(scene,4,.08,900,shoulderMat,x,-.06,0);
-  const buildingMats=[0x697783,0x8b8177,0x596b70,0x9b978b,0x59616a].map(c=>mat(c));
+  // Lightweight road hazards: visual cones backed by simple distance-based collision.
+  const coneMat = new THREE.MeshStandardMaterial({color:0xff7a24,roughness:.72});
+  const coneBandMat = new THREE.MeshStandardMaterial({color:0xf4eee0,roughness:.65});
+  for (const [x,z] of [[-4.2,-52],[3.6,-103],[-2.8,-154],[4.4,-205],[-4.5,-256],[2.7,-307]]) {
+    const cone = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.34,.38,.12,8),mat(0x25282b));
+    base.position.y=.06; cone.add(base);
+    const body = new THREE.Mesh(new THREE.ConeGeometry(.27,.78,8),coneMat);
+    body.position.y=.48; cone.add(body);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,.11,8),coneBandMat);
+    band.position.y=.48; cone.add(band);
+    cone.position.set(x,0,z); cone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    scene.add(cone);
+    collisionObjects.push({x,z,radius:1.45,hit:false});
+  }
+  const buildingMats=[0x697783,0x8b8177,0x596b70,0x9b9788,0x59616a].map(c=>mat(c));
   const treeMat=mat(0x344c3e), trunkMat=mat(0x514333);
   for(let i=0;i<105;i++){
     const side=i%2?1:-1, z=-420+i*8.2, x=side*(17+Math.random()*42);
@@ -135,6 +159,17 @@ function updateSuspension(dt){
 
 function update(dt){
   const accelerating=keys.gas, braking=keys.brake;
+  for (const obstacle of collisionObjects) {
+    const dx=state.x-obstacle.x, dz=state.z-obstacle.z;
+    const distanceSq=dx*dx+dz*dz;
+    if(distanceSq>25) obstacle.hit=false;
+    if(!obstacle.hit && distanceSq<obstacle.radius*obstacle.radius && state.speed>1.5){
+      obstacle.hit=true;
+      state.speed*=.42;
+      state.lateralSpeed+=Math.sign(dx || (Math.random()-.5))*2.2;
+      state.steer*=.35;
+    }
+  }
 
   // Longitudinal vehicle dynamics: engine force, service braking and road resistance.
   const engineAcceleration=accelerating?19:0;
@@ -173,8 +208,16 @@ function update(dt){
   if(state.x>edge){state.x=edge;state.lateralSpeed*=.35;state.speed*=.985;}
   if(state.x< -edge){state.x=-edge;state.lateralSpeed*=.35;state.speed*=.985;}
 
-  car.position.set(state.x,0,state.z);
+  car.position.set(state.x,state.bodyY,state.z);
   car.rotation.y=state.heading;
+  // Apply the four independent spring-damper probes after the chassis transform is current.
+  updateSuspension(dt);
+  car.position.y=state.bodyY;
+  const longitudinalDelta=(state.speed-state.previousSpeed)/Math.max(dt,.001);
+  const targetPitch=THREE.MathUtils.clamp(-longitudinalDelta*.004,-.075,.075);
+  state.bodyPitch=THREE.MathUtils.lerp(state.bodyPitch,targetPitch,Math.min(1,dt*4.5));
+  car.rotation.x=state.bodyPitch;
+  state.previousSpeed=state.speed;
   const lateralRatio=Math.min(1,Math.abs(state.lateralSpeed)/Math.max(state.speed,1));
   const targetRoll=-state.steer*.13-lateralRatio*.08*Math.sign(state.lateralSpeed);
   state.bodyRoll=THREE.MathUtils.lerp(state.bodyRoll,targetRoll,Math.min(1,dt*5));
@@ -204,7 +247,7 @@ function animate(){
 }
 function onResize(){ if(!renderer)return; camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,quality===0?1:quality===1?1.25:1.6)); }
 function setPause(value){ paused=value; pauseScreen.classList.toggle('hidden',!paused); document.querySelector('#pause-btn').textContent=paused?'▶':'Ⅱ'; }
-function resetCar(){ state.speed=0;state.steer=0;state.heading=0;state.x=0;state.z=0;state.lateralSpeed=0;state.bodyRoll=0;state.bodyPitch=0;state.bodyY=0;state.verticalVelocity=0;for(const w of wheels){w.length=w.restLength;w.previousLength=w.restLength;w.pivot.position.y=suspensionConfig.mountHeight-w.restLength;}car.position.set(0,0,0);car.rotation.set(0,0,0);setPause(false); }
+function resetCar(){ state.speed=0;state.steer=0;state.heading=0;state.x=0;state.z=0;state.lateralSpeed=0;state.bodyRoll=0;state.bodyPitch=0;state.bodyY=0;state.verticalVelocity=0;state.previousSpeed=0;for(const obstacle of collisionObjects)obstacle.hit=false;for(const w of wheels){w.length=w.restLength;w.previousLength=w.restLength;w.pivot.position.y=suspensionConfig.mountHeight-w.restLength;}car.position.set(0,0,0);car.rotation.set(0,0,0);setPause(false); }
 function setKey(code,down){ if(code==='KeyW'||code==='ArrowUp')keys.gas=down;if(code==='KeyS'||code==='ArrowDown'||code==='Space')keys.brake=down;if(code==='KeyA'||code==='ArrowLeft')keys.left=down;if(code==='KeyD'||code==='ArrowRight')keys.right=down; }
 addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault(); if(e.code==='Escape')setPause(!paused);setKey(e.code,true); });
 addEventListener('keyup',e=>setKey(e.code,false));
