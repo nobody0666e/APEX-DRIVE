@@ -18,8 +18,9 @@ let carTune = { acceleration:19, grip:8.6 };
 const tuneLevels = { engine:0, tires:0, brakes:0 };
 let selectedSetup = 'street';
 const vehicleVariants = {};
-const visualTune = { paint:0xd83c2e, rim:0xc5cbd1, spoiler:true };
+const visualTune = { paint:0xd83c2e, rim:0xc5cbd1, spoiler:true, kit:'street' };
 let spoilerGroup, alloyWheelMaterial;
+const visualKitGroups = {};
 let paused = false, quality = 2;
 const keys = { gas:false, brake:false, left:false, right:false, handbrake:false };
 const state = { speed:0, steer:0, heading:0, x:0, z:0, lateralSpeed:0, bodyRoll:0, bodyPitch:0, bodyY:0, verticalVelocity:0, previousSpeed:0 };
@@ -543,6 +544,30 @@ function makeCar(){
   }
   spoilerGroup.visible=visualTune.spoiler;
   group.add(spoilerGroup);
+
+  // Procedural aero packages: compact add-on meshes, no extra renderer or textures.
+  const trackKit=new THREE.Group();
+  trackKit.name='visual-kit-track';
+  box(trackKit,2.28,.09,.52,carbon,0,.32,-2.08);
+  box(trackKit,1.92,.13,.42,grille,0,.31,2.08);
+  for(const x of [-.84,-.42,0,.42,.84])box(trackKit,.055,.16,.34,carbon,x,.24,2.08);
+  for(const x of [-1.04,1.04]){
+    const canard=box(trackKit,.34,.075,.4,carbon,x,.48,-1.92);
+    canard.rotation.y=x<0?-.18:.18;
+  }
+  group.add(trackKit);visualKitGroups.track=trackKit;
+
+  const wideKit=new THREE.Group();
+  wideKit.name='visual-kit-wide';
+  for(const x of [-1,1])for(const z of [-1.35,1.35]){
+    const flare=box(wideKit,.2,.48,.92,carbon,x*1.04,.73,z);
+    flare.rotation.y=z<0?-.06:.06;
+  }
+  for(const x of [-1,1])box(wideKit,.18,.2,3.35,carbon,x*1.08,.46,0);
+  box(wideKit,2.25,.1,.48,carbon,0,.34,-2.1);
+  group.add(wideKit);visualKitGroups.wide=wideKit;
+  visualKitGroups.track.visible=false;
+  visualKitGroups.wide.visible=false;
   // Rear wings and roof accessories are part of each selectable body variant.
   // Five-spoke alloy wheels and center caps.
   const alloy=mat(visualTune.rim,.24,.88);
@@ -911,9 +936,14 @@ function applyVisualSetup(){
   if(bodyPaintMaterial)bodyPaintMaterial.color.setHex(visualTune.paint);
   if(alloyWheelMaterial)alloyWheelMaterial.color.setHex(visualTune.rim);
   if(spoilerGroup)spoilerGroup.visible=visualTune.spoiler;
+  Object.entries(visualKitGroups).forEach(([key,group])=>{group.visible=visualTune.kit===key;});
   if(garagePreviewCar){
     const previewSpoiler=garagePreviewCar.getObjectByName('visual-spoiler');
     if(previewSpoiler)previewSpoiler.visible=visualTune.spoiler;
+    Object.entries(visualKitGroups).forEach(([key,group])=>{
+      const previewKit=garagePreviewCar.getObjectByName(group.name);
+      if(previewKit)previewKit.visible=visualTune.kit===key;
+    });
   }
   renderVisualStats();
   renderGaragePreview();
@@ -929,6 +959,11 @@ function renderVisualStats(){
     button.classList.toggle('selected',active);
     button.setAttribute('aria-pressed',String(active));
   });
+  document.querySelectorAll('[data-kit]').forEach(button=>{
+    const active=button.dataset.kit===visualTune.kit;
+    button.classList.toggle('selected',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
   const spoilerButton=document.querySelector('#spoiler-toggle');
   if(spoilerButton){
     spoilerButton.textContent=visualTune.spoiler?'SPOILER: ON':'SPOILER: OFF';
@@ -937,6 +972,7 @@ function renderVisualStats(){
 }
 function setVisualPaint(color){visualTune.paint=color;applyVisualSetup();}
 function setRimFinish(color){visualTune.rim=color;applyVisualSetup();}
+function setBodyKit(kit){if(!['street','track','wide'].includes(kit))return;visualTune.kit=kit;applyVisualSetup();}
 function toggleSpoiler(){visualTune.spoiler=!visualTune.spoiler;applyVisualSetup();}
 
 function renderTuneStats(){
@@ -1074,6 +1110,9 @@ document.querySelectorAll('[data-paint]').forEach(button=>{
 });
 document.querySelectorAll('[data-rim]').forEach(button=>{
   button.addEventListener('click',()=>setRimFinish(Number(button.dataset.rim)));
+});
+document.querySelectorAll('[data-kit]').forEach(button=>{
+  button.addEventListener('click',()=>setBodyKit(button.dataset.kit));
 });
 document.querySelector('#spoiler-toggle').addEventListener('click',toggleSpoiler);
 applyGarageSetup('street');
