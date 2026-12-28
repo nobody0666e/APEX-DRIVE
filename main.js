@@ -112,7 +112,8 @@ function updateTraffic(dt){
       material.emissive.setHex(isBraking?0xff1600:0x260000);
       material.color.setHex(isBraking?0xff3a24:0x5b0808);
     }
-    for(const light of npc.signals){
+    for(let i=0;i<npc.signals.length;i++){
+      const light=npc.signals[i];
       const active=npc.changing && Math.sin(trafficClock*9)>0;
       light.material.emissive.setHex(active?0xff8a00:0x331600);
       light.material.color.setHex(active?0xffb02e:0xff9a22);
@@ -162,7 +163,8 @@ function init(){
 
   makeWorld(); car = makeCar(); scene.add(car); initTraffic();
   camera.position.set(0,5.5,10);
-  addEventListener('resize', onResize);\n  requestLandscapeLock();
+  addEventListener('resize', onResize);
+  requestLandscapeLock();
   loading.classList.add('done');
   setTimeout(()=>loading.remove(),650);
 }
@@ -242,7 +244,42 @@ function makeCar(){
     const rim=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.292,12),mat(0xaab3bc,.25,.8)); rim.rotation.z=Math.PI/2; pivot.add(rim);
     wheels.push({pivot,front:z<0,localX:x,localZ:z,restLength:.38,length:.38,previousLength:.38,compression:0});
   }
+  // Exterior details: front aero, grille, side skirts and lighting.
+  const carbon=mat(0x171c22,.42,.48);
+  const grille=mat(0x080c10,.72,.18);
+  box(group,1.18,.22,.07,grille,0,.57,-2.16);
+  box(group,1.96,.09,.38,carbon,0,.39,-2.04);
+  box(group,.12,.16,3.15,carbon,-1.01,.43,0);
+  box(group,.12,.16,3.15,carbon,1.01,.43,0);
+  box(group,1.55,.09,.22,carbon,0,.42,2.08);
+  const headlampMat=new THREE.MeshStandardMaterial({color:0xe9f5ff,emissive:0x9dbbd1,emissiveIntensity:1.25,roughness:.2});
+  const tailLampMat=new THREE.MeshStandardMaterial({color:0xff3025,emissive:0x8e0904,emissiveIntensity:1.1,roughness:.25});
+  for(const x of [-.72,.72]){
+    const head=box(group,.42,.16,.055,headlampMat,x,.79,-2.145);
+    head.rotation.z=x<0?.08:-.08;
+    box(group,.48,.17,.06,tailLampMat,x,.79,2.145);
+    // Small lower front air intakes add depth without expensive geometry.
+    box(group,.24,.13,.045,grille,x*.72,.51,-2.19);
+  }
   const spoiler=box(group,2.05,.12,.28,dark,0,1.18,1.78); spoiler.position.y=1.2;
+  for(const x of [-.82,.82]){
+    const support=box(group,.09,.34,.1,dark,x,1.02,1.72);
+    support.rotation.x=-.12;
+  }
+  // Five-spoke alloy wheels and center caps.
+  const alloy=mat(0xc5cbd1,.24,.88);
+  for(const wheel of wheels){
+    const pivot=wheel.pivot;
+    for(let i=0;i<5;i++){
+      const spoke=box(pivot,.045,.055,.29,alloy,0,0,0);
+      spoke.position.y=Math.cos(i*Math.PI*2/5)*.105;
+      spoke.position.z=Math.sin(i*Math.PI*2/5)*.105;
+      spoke.rotation.x=i*Math.PI*2/5;
+    }
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.31,12),alloy);
+    hub.rotation.z=Math.PI/2;
+    pivot.add(hub);
+  }
   group.position.set(0,0,0); return group;
 }
 
@@ -323,7 +360,9 @@ function update(dt){
   state.x += worldVelocity.x*dt;
   state.z += worldVelocity.z*dt;
 
-  updateTraffic(dt);\n\n  // Road boundary response: soft correction instead of an abrupt position teleport.
+  updateTraffic(dt);
+
+  // Road boundary response: soft correction instead of an abrupt position teleport.
   const edge=7.1;
   if(state.x>edge){state.x=edge;state.lateralSpeed*=.35;state.speed*=.985;}
   if(state.x< -edge){state.x=-edge;state.lateralSpeed*=.35;state.speed*=.985;}
