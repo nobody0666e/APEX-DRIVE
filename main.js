@@ -18,6 +18,8 @@ let carTune = { acceleration:19, grip:8.6 };
 const tuneLevels = { engine:0, tires:0, brakes:0 };
 let selectedSetup = 'street';
 const vehicleVariants = {};
+const visualTune = { paint:0xd83c2e, rim:0xc5cbd1, spoiler:true };
+let spoilerGroup, alloyWheelMaterial;
 let paused = false, quality = 2;
 const keys = { gas:false, brake:false, left:false, right:false, handbrake:false };
 const state = { speed:0, steer:0, heading:0, x:0, z:0, lateralSpeed:0, bodyRoll:0, bodyPitch:0, bodyY:0, verticalVelocity:0, previousSpeed:0 };
@@ -531,9 +533,20 @@ function makeCar(){
     // Small lower front air intakes add depth without expensive geometry.
     box(group,.24,.13,.045,grille,x*.72,.51,-2.19);
   }
+  // Adjustable visual spoiler, shared by all body presets.
+  spoilerGroup=new THREE.Group();
+  spoilerGroup.name='visual-spoiler';
+  box(spoilerGroup,2.18,.13,.42,bodyMat,0,1.42,1.92);
+  for(const x of [-.78,.78]){
+    const support=box(spoilerGroup,.09,.43,.12,carbon,x,1.22,1.82);
+    support.rotation.x=-.18;
+  }
+  spoilerGroup.visible=visualTune.spoiler;
+  group.add(spoilerGroup);
   // Rear wings and roof accessories are part of each selectable body variant.
   // Five-spoke alloy wheels and center caps.
-  const alloy=mat(0xc5cbd1,.24,.88);
+  const alloy=mat(visualTune.rim,.24,.88);
+  alloyWheelMaterial=alloy;
   for(const wheel of wheels){
     const pivot=wheel.pivot;
     for(let i=0;i<5;i++){
@@ -866,11 +879,15 @@ const garageSetups = {
 function applyGarageSetup(name){
   const setup=garageSetups[name];
   if(!setup)return;
+  const changedSetup=selectedSetup!==name;
   selectedSetup=name;
+  if(changedSetup)visualTune.paint=setup.color;
   maxSpeed=setup.topSpeed + tuneLevels.engine*2.2;
   brakePower=38 + tuneLevels.brakes*5;
   carTune={acceleration:setup.acceleration+tuneLevels.engine*1.6,grip:setup.grip+tuneLevels.tires*.38};
-  if(bodyPaintMaterial)bodyPaintMaterial.color.setHex(setup.color);
+  if(bodyPaintMaterial)bodyPaintMaterial.color.setHex(visualTune.paint);
+  if(alloyWheelMaterial)alloyWheelMaterial.color.setHex(visualTune.rim);
+  if(spoilerGroup)spoilerGroup.visible=visualTune.spoiler;
   Object.entries(vehicleVariants).forEach(([key,variant])=>{variant.visible=key===setup.variant;});
   const modelName=document.querySelector('#garage-model');
   const modelType=document.querySelector('#garage-model-type');
@@ -886,9 +903,41 @@ function applyGarageSetup(name){
   const speed=document.querySelector('#garage-speed');
   if(speed)speed.textContent=Math.round(maxSpeed*3.6)+' KM/H';
   renderTuneStats();
+  renderVisualStats();
   renderGaragePreview();
 }
 
+function applyVisualSetup(){
+  if(bodyPaintMaterial)bodyPaintMaterial.color.setHex(visualTune.paint);
+  if(alloyWheelMaterial)alloyWheelMaterial.color.setHex(visualTune.rim);
+  if(spoilerGroup)spoilerGroup.visible=visualTune.spoiler;
+  if(garagePreviewCar){
+    const previewSpoiler=garagePreviewCar.getObjectByName('visual-spoiler');
+    if(previewSpoiler)previewSpoiler.visible=visualTune.spoiler;
+  }
+  renderVisualStats();
+  renderGaragePreview();
+}
+function renderVisualStats(){
+  document.querySelectorAll('[data-paint]').forEach(button=>{
+    const active=Number(button.dataset.paint)===visualTune.paint;
+    button.classList.toggle('selected',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  document.querySelectorAll('[data-rim]').forEach(button=>{
+    const active=Number(button.dataset.rim)===visualTune.rim;
+    button.classList.toggle('selected',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  const spoilerButton=document.querySelector('#spoiler-toggle');
+  if(spoilerButton){
+    spoilerButton.textContent=visualTune.spoiler?'SPOILER: ON':'SPOILER: OFF';
+    spoilerButton.setAttribute('aria-pressed',String(visualTune.spoiler));
+  }
+}
+function setVisualPaint(color){visualTune.paint=color;applyVisualSetup();}
+function setRimFinish(color){visualTune.rim=color;applyVisualSetup();}
+function toggleSpoiler(){visualTune.spoiler=!visualTune.spoiler;applyVisualSetup();}
 
 function renderTuneStats(){
   const stats={
@@ -1020,6 +1069,13 @@ document.querySelectorAll('[data-preset]').forEach(button=>{
 document.querySelectorAll('[data-upgrade]').forEach(button=>{
   button.addEventListener('click',()=>upgradePart(button.dataset.upgrade));
 });
+document.querySelectorAll('[data-paint]').forEach(button=>{
+  button.addEventListener('click',()=>setVisualPaint(Number(button.dataset.paint)));
+});
+document.querySelectorAll('[data-rim]').forEach(button=>{
+  button.addEventListener('click',()=>setRimFinish(Number(button.dataset.rim)));
+});
+document.querySelector('#spoiler-toggle').addEventListener('click',toggleSpoiler);
 applyGarageSetup('street');
 initGaragePreview();
 document.querySelector('#quality-btn').addEventListener('click',()=>{quality=(quality+1)%3;qualityName.textContent=['LOW','MEDIUM','HIGH'][quality];renderer.shadowMap.enabled=quality===2;onResize();});
