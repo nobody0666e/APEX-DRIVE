@@ -36,6 +36,8 @@ const pauseScreen = document.querySelector('#pause-screen');
 const qualityName = document.querySelector('#quality-name');
 
 let renderer, scene, camera, car, wheels = [], road;
+let onFoot=false, playerRig=null, playerHead=null, playerLeftArm=null, playerRightArm=null, playerLeftLeg=null, playerRightLeg=null, playerHeading=0, playerWalkTime=0;
+const playerState={x:0,z:0,speed:0};
 let garagePreviewRenderer, garagePreviewScene, garagePreviewCamera, garagePreviewCar;
 let garagePreviewAngle = -0.55;
 let cameraMode='chase', steeringWheel, speedNeedle, rpmNeedle, cockpitScreenMaterial, bodyPaintMaterial;
@@ -219,10 +221,10 @@ function init(){
   sunLight = new THREE.DirectionalLight(0xffedcf,2.6); sunLight.position.set(-35,65,-20); sunLight.castShadow=true;
   sunLight.shadow.mapSize.set(1024,1024); sunLight.shadow.camera.left=-55; sunLight.shadow.camera.right=55; sunLight.shadow.camera.top=55; sunLight.shadow.camera.bottom=-55; scene.add(sunLight);
 
-  makeWorld(); car = makeCar(); scene.add(car); initTraffic();
+  makeWorld(); car = makeCar(); scene.add(car); createPlayerCharacter(); initTraffic();
   camera.position.set(0,5.5,10);
   addEventListener('resize', onResize);
-  requestLandscapeLock();
+  updateVehicleAction();
   loading.classList.add('done');
   setTimeout(()=>loading.remove(),650);
 }
@@ -817,7 +819,107 @@ function updateSuspension(dt){
   state.bodyY=THREE.MathUtils.clamp(state.bodyY,-.18,.16);
 }
 
+
+function createPlayerCharacter(){
+  playerRig=new THREE.Group();
+  const skin=new THREE.MeshStandardMaterial({color:0xc98f6b,roughness:.88});
+  const jacket=new THREE.MeshStandardMaterial({color:0x263b4a,roughness:.82});
+  const pants=new THREE.MeshStandardMaterial({color:0x18212b,roughness:.9});
+  const shoes=new THREE.MeshStandardMaterial({color:0x090d12,roughness:.95});
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.55,4,8),jacket);
+  torso.position.y=1.15;playerRig.add(torso);
+  playerHead=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),skin);
+  playerHead.position.y=1.72;playerRig.add(playerHead);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.195,10,8),new THREE.MeshStandardMaterial({color:0x202020,roughness:1}));
+  hair.scale.set(1,.55,1);hair.position.set(0,1.83,-.015);playerRig.add(hair);
+  function limb(radius,length,material,y){
+    const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,3,7),material);
+    mesh.position.set(0,y,0);playerRig.add(mesh);return mesh;
+  }
+  playerLeftArm=limb(.085,.43,jacket,1.17);playerLeftArm.position.x=-.37;
+  playerRightArm=limb(.085,.43,jacket,1.17);playerRightArm.position.x=.37;
+  playerLeftLeg=limb(.105,.48,pants,.48);playerLeftLeg.position.x=-.14;
+  playerRightLeg=limb(.105,.48,pants,.48);playerRightLeg.position.x=.14;
+  for(const x of [-.14,.14]){
+    const shoe=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.32),shoes);
+    shoe.position.set(x,.12,-.055);playerRig.add(shoe);
+  }
+  playerRig.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  playerRig.visible=false;
+  scene.add(playerRig);
+}
+function clearDriveInputs(){
+  Object.keys(keys).forEach(key=>keys[key]=false);
+}
+function updateVehicleAction(){
+  const button=document.querySelector('#vehicle-action');
+  if(!button)return;
+  button.classList.remove('hidden');
+  if(onFoot){
+    const distance=Math.hypot(playerState.x-state.x,playerState.z-state.z);
+    button.textContent=distance<4.2?'ENTER VEHICLE':'TOO FAR FROM CAR';
+    button.disabled=distance>=4.2;
+  }else{
+    button.textContent='GET OUT';
+    button.disabled=false;
+  }
+}
+function exitVehicle(){
+  if(onFoot)return;
+  state.speed=0;state.lateralSpeed=0;state.steer=0;
+  const side=car.localToWorld(new THREE.Vector3(2.25,0,-.2));
+  playerState.x=side.x;playerState.z=side.z;playerState.speed=0;
+  state.x=playerState.x;state.z=playerState.z;
+  playerHeading=state.heading;
+  playerRig.position.set(playerState.x,0,playerState.z);
+  playerRig.rotation.y=playerHeading;
+  playerRig.visible=true;car.visible=true;onFoot=true;cameraMode='chase';
+  clearDriveInputs();
+  document.querySelector('#view-btn').textContent='VIEW: ON FOOT';
+  document.querySelector('#view-btn').setAttribute('aria-pressed','false');
+  document.querySelector('#hint').textContent='WASD / ARROWS TO WALK · SHIFT TO RUN · E TO ENTER VEHICLE';
+  updateVehicleAction();
+}
+function enterVehicle(){
+  if(!onFoot)return;
+  if(Math.hypot(playerState.x-state.x,playerState.z-state.z)>4.2)return;
+  playerRig.visible=false;onFoot=false;
+  playerState.speed=0;state.speed=0;state.lateralSpeed=0;
+  clearDriveInputs();
+  document.querySelector('#view-btn').textContent='VIEW: CHASE';
+  document.querySelector('#hint').textContent='WASD / ARROWS TO DRIVE · SPACE BRAKE · SHIFT DRIFT';
+  updateVehicleAction();
+}
+function toggleVehicleMode(){if(onFoot)enterVehicle();else exitVehicle();}
+function updateOnFoot(dt){
+  updateTraffic(dt);updateDayNight(dt);updateWeather(dt);
+  const turn=(keys.right?1:0)-(keys.left?1:0);
+  playerHeading+=turn*dt*(keys.handbrake?2.8:2.1);
+  const direction=(keys.gas?1:0)-(keys.brake?1:0);
+  const targetSpeed=direction*(keys.handbrake?7.2:3.2);
+  playerState.speed=THREE.MathUtils.lerp(playerState.speed,targetSpeed,Math.min(1,dt*7));
+  playerState.x+=Math.sin(playerHeading)*playerState.speed*dt;
+  playerState.z-=Math.cos(playerHeading)*playerState.speed*dt;
+  playerState.x=THREE.MathUtils.clamp(playerState.x,-7.1,7.1);
+  state.x=playerState.x;state.z=playerState.z;state.speed=0;
+  playerRig.position.set(playerState.x,0,playerState.z);
+  playerRig.rotation.y=playerHeading;
+  playerWalkTime+=dt*Math.abs(playerState.speed)*2.2;
+  const swing=Math.sin(playerWalkTime)*Math.min(1,Math.abs(playerState.speed)/2.4)*.55;
+  playerLeftLeg.rotation.x=swing;playerRightLeg.rotation.x=-swing;
+  playerLeftArm.rotation.x=-swing*.7;playerRightArm.rotation.x=swing*.7;
+  const forward=new THREE.Vector3(Math.sin(playerHeading),0,-Math.cos(playerHeading));
+  const target=playerRig.position.clone().add(new THREE.Vector3(0,2.9,0)).addScaledVector(forward,-5.2);
+  camera.position.lerp(target,1-Math.pow(.001,dt));
+  camera.lookAt(playerRig.position.clone().add(new THREE.Vector3(0,1.15,0)).addScaledVector(forward,1.2));
+  speedText.textContent='WALK';
+  speedFill.style.width=(Math.abs(playerState.speed)/7.2*100)+'%';
+  const gear=document.querySelector('.gear');if(gear)gear.textContent='P';
+  updateVehicleAction();
+}
+
 function update(dt){
+  if(onFoot){updateOnFoot(dt);return;}
   const accelerating=keys.gas, braking=keys.brake;
   for (const obstacle of collisionObjects) {
     const dx=state.x-obstacle.x, dz=state.z-obstacle.z;
@@ -1176,12 +1278,13 @@ function closeGarage(){
   setPause(false);
 }
 function setKey(code,down){ if(code==='KeyW'||code==='ArrowUp')keys.gas=down;if(code==='KeyS'||code==='ArrowDown'||code==='Space')keys.brake=down;if(code==='KeyA'||code==='ArrowLeft')keys.left=down;if(code==='KeyD'||code==='ArrowRight')keys.right=down;if(code==='ShiftLeft'||code==='ShiftRight')keys.handbrake=down; }
-addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault(); if(e.code==='Escape')setPause(!paused);if(e.code==='KeyV')toggleCamera();setKey(e.code,true); });
+addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault(); if(e.code==='Escape')setPause(!paused);if(e.code==='KeyV'&&!onFoot)toggleCamera();if(e.code==='KeyE'&&!e.repeat)toggleVehicleMode();setKey(e.code,true); });
 addEventListener('keyup',e=>setKey(e.code,false));
 document.querySelector('#pause-btn').addEventListener('click',()=>setPause(!paused));
 document.querySelector('#resume-btn').addEventListener('click',()=>setPause(false));
 document.querySelector('#reset-btn').addEventListener('click',resetCar);
-document.querySelector('#view-btn').addEventListener('click',toggleCamera);
+document.querySelector('#view-btn').addEventListener('click',()=>{if(onFoot)return;toggleCamera();});
+document.querySelector('#vehicle-action').addEventListener('click',toggleVehicleMode);
 document.querySelector('#garage-btn').addEventListener('click',openGarage);
 document.querySelector('#garage-close').addEventListener('click',closeGarage);
 document.querySelectorAll('[data-preset]').forEach(button=>{
