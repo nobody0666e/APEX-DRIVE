@@ -38,6 +38,7 @@ const qualityName = document.querySelector('#quality-name');
 let renderer, scene, camera, car, wheels = [], road;
 let onFoot=false, playerRig=null, playerHead=null, playerLeftArm=null, playerRightArm=null, playerLeftLeg=null, playerRightLeg=null, playerHeading=0, playerWalkTime=0;
 const playerState={x:0,z:0,speed:0};
+let vehicleParkedX=0, vehicleParkedZ=0;
 let garagePreviewRenderer, garagePreviewScene, garagePreviewCamera, garagePreviewCar;
 let garagePreviewAngle = -0.55;
 let cameraMode='chase', steeringWheel, speedNeedle, rpmNeedle, cockpitScreenMaterial, bodyPaintMaterial;
@@ -856,7 +857,7 @@ function updateVehicleAction(){
   if(!button)return;
   button.classList.remove('hidden');
   if(onFoot){
-    const distance=Math.hypot(playerState.x-state.x,playerState.z-state.z);
+    const distance=Math.hypot(playerState.x-vehicleParkedX,playerState.z-vehicleParkedZ);
     button.textContent=distance<4.2?'ENTER VEHICLE':'TOO FAR FROM CAR';
     button.disabled=distance>=4.2;
   }else{
@@ -867,6 +868,7 @@ function updateVehicleAction(){
 function exitVehicle(){
   if(onFoot)return;
   state.speed=0;state.lateralSpeed=0;state.steer=0;
+  vehicleParkedX=car.position.x;vehicleParkedZ=car.position.z;
   const side=car.localToWorld(new THREE.Vector3(2.25,0,-.2));
   playerState.x=side.x;playerState.z=side.z;playerState.speed=0;
   state.x=playerState.x;state.z=playerState.z;
@@ -882,9 +884,9 @@ function exitVehicle(){
 }
 function enterVehicle(){
   if(!onFoot)return;
-  if(Math.hypot(playerState.x-state.x,playerState.z-state.z)>4.2)return;
+  if(Math.hypot(playerState.x-vehicleParkedX,playerState.z-vehicleParkedZ)>4.2)return;
   playerRig.visible=false;onFoot=false;
-  playerState.speed=0;state.speed=0;state.lateralSpeed=0;
+  playerState.speed=0;state.x=vehicleParkedX;state.z=vehicleParkedZ;state.speed=0;state.lateralSpeed=0;
   clearDriveInputs();
   document.querySelector('#view-btn').textContent='VIEW: CHASE';
   document.querySelector('#hint').textContent='WASD / ARROWS TO DRIVE · SPACE BRAKE · SHIFT DRIFT';
